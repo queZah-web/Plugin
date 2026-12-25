@@ -101,7 +101,7 @@ export function site(gx, gz) {
   return sites.get(k);
 }
 
-async function settle(gx, gz) {
+export async function settle(gx, gz) {
   const k = skey(gx, gz), dim = overworld(), areas = world.tickingAreaManager;
   if (busy.has(k) || busy.size >= 3) return; // leave room for the landmarks
   busy.add(k);

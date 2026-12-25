@@ -101,29 +101,48 @@ export function reserve(key, x, z, r) {
 }
 export const release = (key) => ground.delete(key);
 
-/** The engine now and then stalls on a few chunks while the next area over loads at once. So: watch the
- *  progress, and give up after 8 s without any. @returns true once all of it is loaded */
+// Ground asked for right beside ground that was let go a moment ago never finishes loading: the engine is still
+// putting the neighbours away. (Measured: 20 of 29 such areas hung; with three seconds between, none of 24.)
+const REST = 60, closed = [];
+const resting = ({ from, to }) => {
+  while (closed.length && system.currentTick - closed[0].tick > REST) closed.shift();
+  return closed.some((c) => c.from.x < to.x + 64 && c.to.x > from.x - 64 && c.from.z < to.z + 64 && c.to.z > from.z - 64);
+};
+const open = new Map();
+/** Loads a piece of ground and keeps it loaded until closeArea. @returns true once all of it is there */
 export async function openArea(id, opts) {
   const areas = world.tickingAreaManager, { dimension: dim, from, to } = opts;
-  if (areas.hasTickingArea(id)) areas.removeTickingArea(id); // left over from a crash
-  let done = false;
   const missing = () => {
     let n = 0;
     for (let x = from.x; x < to.x + 16; x += 16) for (let z = from.z; z < to.z + 16; z += 16) if (!dim.isChunkLoaded({ x: Math.min(x, to.x), y: 64, z: Math.min(z, to.z) })) n++;
     return n;
   };
-  const watch = async () => {
-    for (let still = 0, last = Infinity; still < 16 && !done; still++) {
-      await system.waitTicks(10);
-      const n = missing();
-      if (!n) return true;
-      if (n < last) { last = n; still = -1; }
-    }
-    return done;
-  };
-  try { return await Promise.race([areas.createTickingArea(id, opts).then(() => true), watch()]); } finally { done = true; }
+  for (let go = 0; go < 3; go++) {
+    if (areas.hasTickingArea(id)) { open.set(id, { from, to }); closeArea(id); } // the last try, or left over from a crash
+    while (resting(opts)) await system.waitTicks(10);
+    if (!areas.hasCapacity(opts)) return false;
+    let done = false;
+    const watch = async () => {
+      for (let still = 0, last = Infinity; still < 12 && !done; still++) {
+        await system.waitTicks(10);
+        const n = missing();
+        if (!n) return true;
+        if (n < last) { last = n; still = -1; }
+      }
+      return done;
+    };
+    open.set(id, { from, to });
+    try { if (await Promise.race([areas.createTickingArea(id, opts).then(() => true, (e) => { if (!done) throw e; return false; }), watch()])) return true; } finally { done = true; }
+  }
+  return false;
 }
-export const closeArea = (id) => { if (world.tickingAreaManager.hasTickingArea(id)) world.tickingAreaManager.removeTickingArea(id); };
+export function closeArea(id) {
+  if (world.tickingAreaManager.hasTickingArea(id)) {
+    world.tickingAreaManager.removeTickingArea(id);
+    if (open.has(id)) closed.push({ ...open.get(id), tick: system.currentTick });
+  }
+  open.delete(id);
+}
 
 /** Runs a generator over many ticks; unlike a bare runJob, a failure reaches the caller. */
 export const work = (job) => new Promise((ok, no) => {

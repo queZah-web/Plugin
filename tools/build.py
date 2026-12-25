@@ -522,7 +522,7 @@ def main(test=False):
     back.alpha_composite(icon)
     for p in (BP, RP):
         put(p / "pack_icon.png", back)
-    if test:
+    if test or os.environ.get("NO_DIST"):
         return
     (ROOT / "dist").mkdir(exist_ok=True)
     with zipfile.ZipFile(ROOT / "dist/Hollowtide.mcaddon", "w", zipfile.ZIP_DEFLATED) as z:

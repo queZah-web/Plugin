@@ -5,6 +5,14 @@ Uses stable script APIs only, so no experiments need to be switched on.
 
 **Install:** open `dist/Hollowtide.mcaddon`, then enable the behavior and resource packs on a new world.
 
+## In 0.2
+- Five salvage-built guns with spread, damage falloff, headshots, camera kick and their own synthesised sounds
+- Three fittings (two mounts per gun), each with a trade-off
+- Oilskin and diver armour sets
+- Drums can be shot open
+
+Hold use to fire, hit to reload, sneak to steady the aim (and look through a Spyglass Sight).
+
 ## In 0.1
 - Outcrops, brine clusters and driftwood that wear down as you hit them; steady rhythm pays more
 - Drums and crew lockers in fixed, seeded places that refill after a while
@@ -20,7 +28,7 @@ Uses stable script APIs only, so no experiments need to be switched on.
 
 ## Roadmap
 1. **Gather, craft, salvage** - done
-2. Firearms, ammunition, armour, recoil and a workbench for attachments
+2. **Firearms, ammunition, armour, fittings** - done
 3. Building pieces with upgrade tiers, locks, a claim block with upkeep, doors
 4. Breaching charges and raiding
 5. Bigger landmarks, guards, radiation-like hazard zones, the custom seabed map
@@ -28,6 +36,6 @@ Uses stable script APIs only, so no experiments need to be switched on.
 
 ## Working on it
 `python3 tools/build.py` (needs Pillow) writes the packs to `build/` and the add-on to `dist/`.
-Balance lives in `src/scripts/config.js` and `src/scripts/data.js`, text in `tools/lang.py`, models and icons in `tools/models.py` and `tools/icons.py`.
+Balance lives in `src/scripts/config.js` and `src/scripts/data.js`, text in `tools/lang.py`, art in `tools/models.py`, `tools/icons.py` and `tools/armour.py`, sounds in `tools/sounds.py` (needs ffmpeg, output is kept in `assets/sounds`).
 
-`tests/run.sh <bedrock-server-dir> [seed]` plays through the systems with a simulated player on a real dedicated server; add `--release` to check that the shipped packs load clean.
+`tests/run.sh <bedrock-server-dir> [seed]` plays through the systems with a simulated player on a real dedicated server; pick a part with `SUITE=core|world|arms`; add `--release` to check that the shipped packs load clean.

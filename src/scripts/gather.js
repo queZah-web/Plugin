@@ -1,6 +1,7 @@
 import { world, system } from "@minecraft/server";
 import { CHIP } from "./config.js";
 import { NODES, TOOL_POWER, rollLoot } from "./data.js";
+import { emptied } from "./scatter.js";
 import { between, give, guard, isCreative, stacks, nameOf, wear } from "./util.js";
 
 const rhythm = new Map(); // player id -> { tick, combo }
@@ -39,6 +40,7 @@ export function chip(player, block, item) {
   const stage = block.permutation.getState("hollow:wear");
   if (stage >= 3) {
     block.setType("minecraft:air");
+    emptied(block.location);
     block.dimension.playSound(node.crack, at, { pitch: 0.7, volume: 1 });
   } else {
     block.setPermutation(block.permutation.withState("hollow:wear", stage + 1));
@@ -98,6 +100,7 @@ export const components = {
     onPlayerInteract: guard("locker", ({ block, dimension }) => {
       const at = block.center();
       block.setType("minecraft:air");
+      emptied(block.location);
       dimension.playSound("open.iron_trapdoor", at, { pitch: 0.7 });
       spill(dimension, at, "locker");
     }),

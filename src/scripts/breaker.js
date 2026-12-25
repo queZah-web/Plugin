@@ -1,6 +1,7 @@
 // Row one is the hopper. Rows two and three are the tray. Hit the machine to start or stop it.
 import { world } from "@minecraft/server";
 import { SALVAGE } from "./data.js";
+import { fitsOf } from "./arms.js";
 import { every, guard, inventoryOf, overworld, stacks, t } from "./util.js";
 
 const HOPPER = 9;
@@ -48,6 +49,7 @@ export function crush(machine) {
       const x = n * health, whole = Math.floor(x) + (Math.random() < x % 1 ? 1 : 0);
       return stacks(id, whole);
     });
+    for (const id of fitsOf(s)) out.push(...stacks(id, 1)); // fittings come off whole
     if (!fits(box, out)) return "full";
     if (s.amount > 1) { s.amount--; box.setItem(i, s); } else box.setItem(i);
     for (const o of out) stow(box, o);

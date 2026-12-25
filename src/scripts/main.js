@@ -6,6 +6,7 @@ import { nearest } from "./wreck.js";
 import { mapHalf, setMapHalf } from "./edge.js";
 import { give, guard, t } from "./util.js";
 import "./breaker.js";
+import "./arms.js";
 
 system.beforeEvents.startup.subscribe(({ blockComponentRegistry, itemComponentRegistry, customCommandRegistry }) => {
   for (const [id, c] of Object.entries({ ...gather.components, ...menu.blockComponents })) blockComponentRegistry.registerCustomComponent(id, c);

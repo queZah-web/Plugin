@@ -1,5 +1,6 @@
 import { world } from "@minecraft/server";
 import { recipe } from "./data.js";
+import { isArmed } from "./arms.js";
 import { count, every, give, inventoryOf, load, nameOf, save, take } from "./util.js";
 
 const QUEUE = "hollow:queue", PLANS = "hollow:plans";
@@ -62,7 +63,7 @@ export function work(player) {
     if (job[1] <= 0) q.shift();
   }
   save(player, QUEUE, q);
-  if (q.length) {
+  if (q.length && !isArmed(player)) {
     const next = recipe(q[0][0]);
     player.onScreenDisplay.setActionBar({ rawtext: [{ text: "§7⚒ §f" }, nameOf(next?.out ?? r.out), { text: ` §6${q[0][2]}s §7×${q[0][1]}${q.length > 1 ? `  +${q.length - 1}` : ""}` }] });
   }

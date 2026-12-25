@@ -8,6 +8,16 @@ ITEMS = {
     "shale_pick": ("Shale Pick", "معول صخري"), "iron_hatchet": ("Shipwright's Hatchet", "فأس صانع السفن"),
     "iron_pick": ("Shipwright's Pick", "معول صانع السفن"), "steel_hatchet": ("Breakwater Hatchet", "فأس كاسر الأمواج"),
     "steel_pick": ("Breakwater Pick", "معول كاسر الأمواج"), "gaff": ("Boat Gaff", "رمح القارب"),
+    "flash": ("Flash Powder", "بارود"), "lockwork": ("Lockwork", "آلية زناد"),
+    "rivet": ("Rivet Round", "طلقة برشام"), "scrapshot": ("Scrapshot Shell", "خرطوشة خردة"), "long_bolt": ("Long Bolt", "طلقة طويلة"),
+    "rivet_pistol": ("Rivet Pistol", "مسدس البرشام"), "deck_sweeper": ("Deck Sweeper", "كاسحة السطح"),
+    "winch_gun": ("Winch Gun", "رشاش الرافعة"), "lineman_rifle": ("Lineman Rifle", "بندقية الحبّال"),
+    "gale_carbine": ("Gale Carbine", "كاربين العاصفة"), "muffler": ("Exhaust Muffler", "كاتم العادم"),
+    "spyglass_sight": ("Spyglass Sight", "منظار بحري"), "deep_drum": ("Deep Drum", "مخزن عميق"),
+    "oilskin_hood": ("Oilskin Hood", "قلنسوة مشمعة"), "oilskin_coat": ("Oilskin Coat", "معطف مشمع"),
+    "oilskin_trousers": ("Oilskin Trousers", "بنطال مشمع"), "oilskin_boots": ("Oilskin Boots", "حذاء مشمع"),
+    "diver_helm": ("Diver's Helm", "خوذة الغوّاص"), "diver_plate": ("Diver's Plate", "درع الغوّاص"),
+    "diver_greaves": ("Diver's Greaves", "واقي ساق الغوّاص"), "diver_boots": ("Lead Boots", "حذاء رصاصي"),
     "bandage": ("Salt Dressing", "ضماد ملحي"), "logbook": ("Salvor's Logbook", "دفتر المنقّب"),
 }
 BLOCKS = {
@@ -23,6 +33,12 @@ TEXT = {
     "itemGroup.name.hollow": ("Hollowtide", "Hollowtide"),
     "hollow.cat.tools": ("Tools", "أدوات"), "hollow.cat.supplies": ("Supplies", "مؤن"),
     "hollow.cat.parts": ("Parts", "قطع"), "hollow.cat.stations": ("Stations", "محطات"),
+    "hollow.cat.arms": ("Arms", "أسلحة"), "hollow.cat.ammo": ("Ammunition", "ذخيرة"), "hollow.cat.armour": ("Armour", "دروع"),
+    "hollow.ui.smith": ("Fit the gun in hand", "ركّب على السلاح في يدك"),
+    "hollow.ui.smith_help": ("%s of %s mounts used. Pick a fitting to mount it or take it off.", "المستخدم %s من %s. اختر قطعة لتركيبها أو إزالتها."),
+    "hollow.ui.fitted": ("Mounted", "مركّبة"), "hollow.ui.fit": ("Mount", "تركيب"),
+    "hollow.err.nogun": ("Hold a gun first.", "أمسك سلاحاً أولاً."), "hollow.err.fitfull": ("No free mount. Take one off.", "لا يوجد مكان. أزل قطعة أولاً."),
+    "hollow.gun.none": ("Out of", "نفد:"),
     "hollow.ui.time": ("%s s each", "%s ثانية للقطعة"), "hollow.ui.make": ("Make %s", "اصنع %s"),
     "hollow.ui.can": ("Enough for %s", "يكفي لصنع %s"), "hollow.ui.lacking": ("Missing materials", "مواد ناقصة"),
     "hollow.ui.unknown": ("Plan not learned", "المخطط غير معروف"),
@@ -47,9 +63,11 @@ TEXT = {
         "§6Gathering§r\\nHit outcrops and driftwood heaps. A steady rhythm pays more. Logs come down as timber; sneak to keep them whole. Tear up grass for fibre.\\n\\n"
         "§6Salvage§r\\nBreak drums, open lockers. Brass scrap only comes from salvage.\\n\\n"
         "§6Hull breaker§r\\nFound inside wrecks. Fill the top row, hit the machine to start it, take the pieces from the lower rows.\\n\\n"
-        "§6Plans§r\\nSome things must be studied first: find one, bring brass to a bench.",
+        "§6Plans§r\\nSome things must be studied first: find one, bring brass to a bench.\\n\\n"
+        "§6Guns§r\\nHold use to fire, hit to reload, sneak to steady your aim. Fast walking and long bursts throw shots wide. Drums can be shot open.",
         "§6التجميع§r\\nاضرب الصخور وأكوام الخشب. الضرب بإيقاع ثابت يعطي أكثر. الأشجار تعطي خشباً، وانحنِ إذا أردت الجذع كاملاً. اقطع العشب للألياف.\\n\\n"
         "§6الخردة§r\\nاكسر البراميل وافتح الخزائن. النحاس لا يأتي إلا من الخردة.\\n\\n"
         "§6كسّارة الحطام§r\\nتجدها داخل السفن. ضع الأغراض في الصف الأول، واضرب الآلة لتشغيلها، وخذ الناتج من الصفوف السفلية.\\n\\n"
-        "§6المخططات§r\\nبعض الأشياء تحتاج دراسة أولاً: اعثر على قطعة وأحضر النحاس إلى الطاولة."),
+        "§6المخططات§r\\nبعض الأشياء تحتاج دراسة أولاً: اعثر على قطعة وأحضر النحاس إلى الطاولة.\\n\\n"
+        "§6الأسلحة§r\\nاضغط مطولاً للإطلاق، واضرب لإعادة التلقيم، وانحنِ لتثبيت التصويب. الحركة والرشقات الطويلة تشتت الطلقات. البراميل تنفجر بالرصاص."),
 }

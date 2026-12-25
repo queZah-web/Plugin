@@ -46,7 +46,7 @@ function layout(cx, cz) {
 }
 
 /** state per slot: 0 = due now, [y] = standing at y, n = empty until unix time n */
-function cell(cx, cz) {
+export function cell(cx, cz) {
   const k = key(cx, cz);
   let c = cells.get(k);
   if (!c) {

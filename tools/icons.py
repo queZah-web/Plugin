@@ -112,3 +112,83 @@ I().rows(4, [(4, 10), (3, 11), (3, 12), (3, 12), (3, 12), (3, 12), (4, 11), (5, 
     .line(12, 11, 14, 13, "cloth", 3).done("bandage")
 I().rows(2, [(3, 12)] * 12, "verdi", 2).rows(3, [(5, 11)] * 10, "cloth", 4).line(6, 5, 10, 5, "tar", 2).line(6, 7, 9, 7, "tar", 2) \
     .line(6, 9, 10, 9, "tar", 2).line(4, 2, 4, 13, "rope", 3).px(9, 11, "signal", 3).px(10, 11, "signal", 3).done("logbook")
+
+
+# --- powder, rounds, fittings
+I().rows(9, [(6, 9), (4, 11), (3, 12), (2, 13)], "tar", 3).rows(12, [(2, 13)], "tar", 2).px(7, 8, "tar", 4).px(5, 10, "brine", 4) \
+    .px(8, 10, "brine", 5).px(10, 11, "brine", 3).px(6, 12, "signal", 4).px(11, 12, "brine", 4).px(4, 12, "signal", 3).done("flash")
+I().rows(3, [(3, 12), (3, 12), (3, 12)], "iron", 3).rows(6, [(5, 7), (5, 7), (5, 7)], "steel", 3).rows(6, [(9, 11), (9, 10), (10, 11), (11, 12)], "brass", 3) \
+    .line(6, 9, 4, 12, "rust", 3, 2).px(4, 4, "brass", 5).px(11, 4, "brass", 5).done("lockwork")
+
+
+def rounds(name, tip, case, tall, n):
+    i = I()
+    for k in range(n):
+        x = 2 + k * (12 // n) + (n == 2) * 1
+        i.rows(13 - tall, [(x, x + 2)] * 3, tip, 3).rows(16 - tall, [(x, x + 2)] * (tall - 3), case, 3)
+    i.done(name)
+
+
+rounds("rivet", "iron", "brass", 7, 3)
+rounds("scrapshot", "rust", "signal", 9, 2)
+rounds("long_bolt", "steel", "brass", 11, 3)
+I().line(3, 11, 11, 3, "tar", 3, 2).line(4, 12, 12, 4, "tar", 2, 2).line(3, 10, 10, 3, "tar", 4).px(5, 10, "rust").px(8, 7, "rust").px(11, 4, "rust", 4).done("muffler")
+I().line(3, 11, 7, 7, "brass", 3, 2).line(4, 12, 8, 8, "brass", 2, 2).line(8, 6, 11, 3, "verdi", 3, 2).line(9, 7, 13, 3, "verdi", 2, 2) \
+    .line(7, 7, 9, 9, "brass", 5).px(12, 2, "brine", 5).px(13, 3, "brine", 4).done("spyglass_sight")
+I().rows(3, [(6, 9), (4, 11), (3, 12), (3, 12), (3, 12), (3, 12), (4, 11), (6, 9)], "iron", 2).rows(5, [(6, 9), (5, 10), (5, 10), (6, 9)], "steel", 3) \
+    .px(7, 7, "brass", 5).px(8, 7, "brass", 4).rows(11, [(6, 9), (6, 9)], "tar", 3).done("deep_drum")
+
+# --- armour
+I().rows(2, [(6, 9), (4, 11), (3, 12), (3, 12), (3, 12), (3, 12), (3, 12), (2, 13), (2, 13)], "signal", 2) \
+    .rows(6, [(6, 9), (5, 10), (5, 10), (6, 9)], "tar", 1).line(5, 3, 8, 2, "signal", 4).done("oilskin_hood")
+I().rows(3, [(5, 10), (2, 13), (1, 14), (1, 14), (3, 12), (3, 12), (3, 12), (3, 12), (3, 12), (3, 12), (3, 12)], "signal", 2) \
+    .line(8, 4, 8, 13, "signal", 0).px(9, 6, "brass", 5).px(9, 9, "brass", 5).px(9, 12, "brass", 5).rows(3, [(6, 9)], "tar", 2).done("oilskin_coat")
+I().rows(2, [(4, 11), (4, 11), (4, 11), (3, 12)], "signal", 2).rows(6, [(3, 6)] * 8, "signal", 2).rows(6, [(9, 12)] * 8, "signal", 2) \
+    .rows(2, [(4, 11)], "tar", 3).px(7, 2, "brass", 5).done("oilskin_trousers")
+I().rows(4, [(3, 6)] * 6 + [(1, 6), (1, 6)], "tar", 3).rows(4, [(9, 12)] * 6 + [(9, 14), (9, 14)], "tar", 3) \
+    .rows(4, [(3, 6)], "signal", 3).rows(4, [(9, 12)], "signal", 3).done("oilskin_boots")
+I().rows(1, [(6, 9), (4, 11), (3, 12), (2, 13), (2, 13), (2, 13), (2, 13), (2, 13), (3, 12), (4, 11)], "brass", 3) \
+    .rows(11, [(2, 13), (1, 14), (2, 13)], "verdi", 3).rows(4, [(6, 9), (5, 10), (5, 10), (6, 9)], "tar", 1).px(6, 5, "brine", 4).px(6, 4, "brine", 5) \
+    .line(8, 4, 8, 7, "brass", 1).px(3, 6, "brass", 5).px(12, 6, "brass", 1).px(4, 12, "brass", 5).px(11, 12, "brass", 5).done("diver_helm")
+I().rows(2, [(4, 6), (3, 6)], "brass", 3).rows(2, [(9, 11), (9, 12)], "brass", 3) \
+    .rows(4, [(1, 14), (1, 14), (2, 13), (3, 12), (3, 12), (3, 12), (3, 12), (4, 11), (4, 11)], "verdi", 3).rows(6, [(6, 9), (6, 9), (6, 9)], "brass", 3) \
+    .px(3, 5, "brass", 5).px(12, 5, "brass", 5).px(5, 11, "rust", 3).px(6, 12, "rust", 2).px(10, 10, "rust", 3).done("diver_plate")
+I().rows(2, [(4, 11), (4, 11), (3, 12)], "tar", 3).rows(5, [(3, 6)] * 9, "verdi", 3).rows(5, [(9, 12)] * 9, "verdi", 3) \
+    .rows(8, [(3, 6), (3, 6)], "brass", 3).rows(8, [(9, 12), (9, 12)], "brass", 3).px(4, 12, "rust").px(10, 13, "rust").done("diver_greaves")
+I().rows(4, [(3, 6)] * 5, "cloth", 2).rows(4, [(9, 12)] * 5, "cloth", 2).rows(9, [(1, 6), (1, 6), (1, 6)], "iron", 2) \
+    .rows(9, [(9, 14), (9, 14), (9, 14)], "iron", 2).line(3, 7, 6, 7, "brass", 4).line(9, 7, 12, 7, "brass", 4).done("diver_boots")
+
+
+# --- guns: drawn flat as (from, to, bottom, top, ramp, value) along the barrel, then laid on the diagonal
+def gun(name, parts):
+    im, c = Image.new("RGBA", (32, 32)), .7071
+    solid = {}
+    for y in range(32):
+        for x in range(32):
+            dx, dy = x - 15.5, 15.5 - y
+            a, b = (dx + dy) * c, (dy - dx) * c
+            for a0, a1, b0, b1, ramp, v in reversed(parts):
+                if a0 <= a < a1 and b0 <= b < b1:
+                    k = (b - b0) / (b1 - b0)
+                    v += (1 if k > .7 else -1 if k < .3 else 0) + (-.6 if int(a - a0) % 5 == 4 and ramp in ("wood", "bark") else 0)
+                    solid[x, y] = (ramp, v)
+                    break
+    for (x, y), (r, v) in solid.items():
+        im.putpixel((x, y), RAMP[r][max(0, min(5, round(v)))] + (255,))
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            q = (x + dx, y + dy)
+            if q not in solid and 0 <= q[0] < 32 and 0 <= q[1] < 32:
+                im.putpixel(q, tuple(int(k * .62) for k in RAMP[r][0]) + (255,))
+    ICONS[name] = im
+
+
+gun("rivet_pistol", [(-9, -4, -9, 1, "wood", 2), (-9, 5, 0, 5, "iron", 3), (3, 11, 1, 4, "steel", 3), (9, 11, 0, 5, "brass", 3),
+                     (-4, 1, -4, 0, "tar", 3), (-3, 0, -2.5, 0, "tar", 0), (-7, -4, 5, 7, "rust", 3), (-1, 2, 1, 4, "brass", 3)])
+gun("deck_sweeper", [(-18, -8, -5, 1, "bark", 3), (-9, -3, -2, 4, "iron", 3), (-3, 17, 1, 4, "steel", 3), (-3, 17, -2, 1, "iron", 3),
+                     (0, 8, -4, 0, "wood", 3), (15, 17, -2, 4, "brass", 3), (-7, -4, -5, -2, "tar", 3), (-8, -6, 4, 6, "brass", 3)])
+gun("winch_gun", [(-16, -9, 0, 2, "iron", 2), (-16, -14, -5, 2, "iron", 3), (-9, 5, -1, 5, "verdi", 3), (-6, -2, -8, 0, "bark", 3),
+                  (1, 5, -10, -1, "iron", 3), (5, 13, 0, 4, "tar", 4), (12, 14, -1, 5, "rust", 3), (-4, 0, 5, 7, "brass", 3), (-8, -5, 1, 4, "signal", 3)])
+gun("lineman_rifle", [(-20, -9, -6, 0, "wood", 3), (-10, 4, -2, 1, "wood", 3), (-9, 1, 0, 4, "iron", 3), (1, 20, 1, 3.2, "steel", 3),
+                      (-6, -3, 3, 6, "brass", 3), (-6, -2, -5, -2, "tar", 3), (3, 5, -2, 4, "rope", 3), (10, 12, 0, 4, "rope", 3), (18, 20, 3, 5, "signal", 3)])
+gun("gale_carbine", [(-18, -9, -4, 2, "tar", 3), (-18, -16, -6, 3, "rust", 3), (-9, 5, -2, 4, "steel", 3), (-7, -3, -9, -1, "bark", 3), (0, 4, -10, -1, "brass", 3),
+                     (5, 13, -1, 4, "verdi", 3), (13, 19, 0.5, 3, "iron", 3), (17, 19, 0, 4, "signal", 3), (-6, 3, 4, 6, "tar", 4), (6, 8, 0, 3, "tar", 1), (10, 12, 0, 3, "tar", 1)])

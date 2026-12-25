@@ -1,7 +1,8 @@
 import { system } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { CATEGORIES, RECIPES, recipe } from "./data.js";
+import { CATEGORIES, FITTINGS, GUNS, RECIPES, recipe } from "./data.js";
 import { affordable, cancel, knows, queueOf, start, study } from "./craft.js";
+import { fitsOf, toggleFit, GUN_SLOTS } from "./arms.js";
 import { count, guard, inventoryOf, nameOf, t } from "./util.js";
 
 const icon = (r) => (r.out.startsWith("hollow:")
@@ -74,14 +75,34 @@ async function queue(player, tier) {
   return openBench(player, tier);
 }
 
+async function gunsmith(player, tier) {
+  const gun = inventoryOf(player).getItem(player.selectedSlotIndex);
+  if (!gun || !GUNS[gun.typeId]) { refuse(player, "hollow.err.nogun"); return; }
+  const on = fitsOf(gun), ids = Object.keys(FITTINGS);
+  const form = new ActionFormData().title(nameOf(gun.typeId)).body(t("hollow.ui.smith_help", on.length, GUN_SLOTS));
+  for (const id of ids) {
+    const have = count(inventoryOf(player), id);
+    const state = on.includes(id) ? ["§2", "hollow.ui.fitted"] : have ? ["§0", "hollow.ui.fit"] : ["§8", "hollow.ui.lacking"];
+    form.button(line(nameOf(id), "\n", state[0], t(state[1])), `textures/items/hollow/${id.slice(7)}`);
+  }
+  form.button(t("hollow.ui.back"));
+  const pick = await show(player, form);
+  if (pick === undefined) return;
+  if (pick === ids.length) return openBench(player, tier);
+  refuse(player, toggleFit(player, ids[pick]));
+  return gunsmith(player, tier);
+}
+
 export async function openBench(player, tier) {
   const cats = CATEGORIES.filter((c) => RECIPES.some((r) => r.cat === c && r.tier <= tier));
   const form = new ActionFormData().title(tier ? nameOf(`hollow:bench_${tier}`) : nameOf("hollow:logbook"));
-  for (const c of cats) form.button(t(`hollow.cat.${c}`), `textures/items/hollow/${{ tools: "iron_pick", supplies: "bandage", parts: "sprocket", stations: "timber" }[c]}`);
+  for (const c of cats) form.button(t(`hollow.cat.${c}`), `textures/items/hollow/${{ tools: "iron_pick", arms: "rivet_pistol", ammo: "rivet", armour: "diver_helm", supplies: "bandage", parts: "sprocket", stations: "timber" }[c]}`);
   form.button(t("hollow.ui.queue"), "textures/items/hollow/spring");
   form.button(t("hollow.ui.guide"), "textures/items/hollow/logbook");
+  if (tier) form.button(t("hollow.ui.smith"), "textures/items/hollow/lockwork");
   const pick = await show(player, form);
   if (pick === undefined) return;
+  if (pick === cats.length + 2) return gunsmith(player, tier);
   if (pick < cats.length) return list(player, cats[pick], tier);
   if (pick === cats.length) return queue(player, tier);
   await show(player, new ActionFormData().title(t("hollow.ui.guide")).body(t("hollow.guide")).button(t("hollow.ui.back")));

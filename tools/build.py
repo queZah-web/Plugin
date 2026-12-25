@@ -8,6 +8,7 @@ import uuid
 import zipfile
 from pathlib import Path
 
+from armour import PIECES, SETS, SLOTS, sheets
 from icons import ICONS
 from kit import render
 from lang import BLOCKS, ITEMS, TEXT
@@ -16,7 +17,7 @@ from models import BREAKER, NODES, SINGLE
 ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(os.environ.get("HOLLOW_OUT", ROOT / "build"))
 BP, RP = OUT / "Hollowtide_BP", OUT / "Hollowtide_RP"
-VERSION, ENGINE, FMT = [0, 1, 0], [1, 26, 70], "1.26.70"
+VERSION, ENGINE, FMT = [0, 2, 0], [1, 26, 70], "1.26.70"
 NS = uuid.UUID("6f0b1d6e-4c0f-4c53-9f3a-7a4a1f1d6c21")
 
 
@@ -47,6 +48,10 @@ TOOLS = {  # durability, dig speed, damage, vanilla tier
 }
 
 
+GUN_WEAR = {"rivet_pistol": 420, "deck_sweeper": 180, "winch_gun": 900, "lineman_rifle": 300, "gale_carbine": 1200}
+FITTINGS = ("muffler", "spyglass_sight", "deep_drum")
+
+
 def item(name):
     c = {"minecraft:icon": f"hollow_{name}", "minecraft:display_name": {"value": f"item.hollow.{name}"}, "minecraft:max_stack_size": 64}
     cat = "items"
@@ -57,6 +62,17 @@ def item(name):
         c |= {"minecraft:max_stack_size": 1, "minecraft:hand_equipped": True, "minecraft:durability": {"max_durability": dur},
               "minecraft:damage": dmg + (kind[1] == "hatchet"), "minecraft:digger": digger(kind[1], speed),
               "minecraft:tags": {"tags": ["minecraft:is_tool", "minecraft:is_" + ("axe" if kind[1] == "hatchet" else "pickaxe"), "minecraft:" + tier]}}
+    elif name in GUN_WEAR:
+        cat = "equipment"
+        c |= {"minecraft:max_stack_size": 1, "minecraft:hand_equipped": True, "minecraft:durability": {"max_durability": GUN_WEAR[name]},
+              "minecraft:use_modifiers": {"use_duration": 3600, "movement_modifier": 0.75}, "minecraft:use_animation": "none"}
+    elif name in FITTINGS:
+        c["minecraft:max_stack_size"] = 1
+    elif name in PIECES:
+        cat = "equipment"
+        _, slot, prot, dur = PIECES[name]
+        c |= {"minecraft:max_stack_size": 1, "minecraft:durability": {"max_durability": dur},
+              "minecraft:wearable": {"slot": SLOTS[slot][0], "protection": prot}}
     elif name == "gaff":
         cat = "equipment"
         c |= {"minecraft:max_stack_size": 1, "minecraft:hand_equipped": True, "minecraft:durability": {"max_durability": 160}, "minecraft:damage": 6}
@@ -154,6 +170,59 @@ def breaker():
     put(RP / "models/entity/breaker.geo.json", {"format_version": "1.21.0", "minecraft:geometry": [BREAKER.geometry()]})
 
 
+def armour():
+    for kind in SETS:
+        for i, sheet in enumerate(sheets(kind), 1):
+            put(RP / f"textures/models/armor/hollow_{kind}_{i}.png", sheet)
+    for name, (kind, slot, _, _) in PIECES.items():
+        _, sheet, geo, layer = SLOTS[slot]
+        put(RP / f"attachables/{name}.json", {"format_version": "1.8.0", "minecraft:attachable": {"description": {
+            "identifier": f"hollow:{name}", "materials": {"default": "armor", "enchanted": "armor_enchanted"},
+            "textures": {"default": f"textures/models/armor/hollow_{kind}_{sheet + 1}", "enchanted": "textures/misc/enchanted_item_glint"},
+            "geometry": {"default": f"geometry.humanoid.armor.{geo}"},
+            "scripts": {"parent_setup": f"variable.{layer}_layer_visible = 0.0;"}, "render_controllers": ["controller.render.armor"]}}})
+
+
+def particle(name, uv, size, life, extra=None, amount=1):
+    comp = {"minecraft:emitter_rate_instant": {"num_particles": amount}, "minecraft:emitter_lifetime_once": {"active_time": 0.05},
+            "minecraft:particle_initial_speed": 0,
+            "minecraft:particle_lifetime_expression": {"max_lifetime": life},
+            "minecraft:particle_appearance_billboard": {"size": [size, size], "facing_camera_mode": "rotate_xyz",
+                                                        "uv": {"texture_width": 16, "texture_height": 16, "uv": uv, "uv_size": [8, 8]}}}
+    put(RP / f"particles/{name}.json", {"format_version": "1.10.0", "particle_effect": {"description": {
+        "identifier": f"hollow:{name}", "basic_render_parameters": {"material": "particles_alpha", "texture": "textures/particle/hollow"}},
+        "components": comp | (extra or {"minecraft:emitter_shape_point": {}})}})
+
+
+def effects():
+    from PIL import Image
+    from kit import RAMP
+    im = Image.new("RGBA", (16, 16))
+    flash = ["...4....", ".4.5.4..", "..454...", "3555553.", "..4554..", ".4.5..4.", "...3....", "........"]
+    puff = ["..33....", ".3443...", "344443..", "3444543.", ".344443.", "..3443..", "...33...", "........"]
+    spark = ["........", "........", "...4....", "..455...", "..554...", "...4....", "........", "........"]
+    shard = ["........", ".44.....", ".343....", "..33..4.", ".....43.", "..4.....", ".33.....", "........"]
+    for (ox, oy), rows, ramp in (((0, 0), flash, "signal"), ((8, 0), puff, "cloth"), ((0, 8), spark, "brass"), ((8, 8), shard, "shale")):
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                if ch != ".":
+                    im.putpixel((ox + x, oy + y), RAMP[ramp][int(ch)] + (255,))
+    put(RP / "textures/particle/hollow.png", im)
+    fall = {"minecraft:particle_initial_speed": "math.random(1, 3)", "minecraft:emitter_shape_sphere": {"radius": 0.05, "direction": "outwards"},
+            "minecraft:particle_motion_dynamic": {"linear_acceleration": [0, -9, 0]}}
+    particle("muzzle", [0, 0], "0.16 * (1 - v.particle_age / v.particle_lifetime) + 0.05", 0.07)
+    particle("tracer", [0, 8], 0.05, 0.08)
+    particle("chip", [8, 8], 0.09, "math.random(0.25, 0.5)", fall, 5)
+
+
+def sounds():
+    shutil.copytree(ROOT / "assets/sounds", RP / "sounds/hollow")
+    far = {"pistol": 56, "sweeper": 72, "winch": 56, "rifle": 110, "carbine": 80}
+    defs = {f"hollow.gun.{f.stem}": {"category": "player", "min_distance": far.get(f.stem, 16) / 8, "max_distance": far.get(f.stem, 16),
+                                     "sounds": [{"name": f"sounds/hollow/{f.stem}"}]} for f in sorted((ROOT / "assets/sounds").glob("*.ogg"))}
+    put(RP / "sounds/sound_definitions.json", {"format_version": "1.20.20", "sound_definitions": defs})
+
+
 def manifests(test):
     api, ui = ("2.13.0-beta", "2.5.0-beta") if test else ("2.12.0", "2.4.0")
     head = lambda n, d: {"name": n, "description": d, "uuid": uid(n), "version": VERSION, "min_engine_version": ENGINE}
@@ -174,15 +243,15 @@ def main(test=False):
     manifests(test)
     shutil.copytree(ROOT / "src/scripts", BP / "scripts")
     if test:
-        shutil.copy(ROOT / "tests/test.js", BP / "scripts/test.js")
-    terrain, items_tex, sounds = {}, {}, {}
+        shutil.copy(ROOT / f"tests/{os.environ.get('SUITE', 'core')}.js", BP / "scripts/test.js")
+    terrain, items_tex, block_sounds = {}, {}, {}
     for name in ITEMS:
         put(BP / f"items/{name}.json", item(name))
         put(RP / f"textures/items/hollow/{name}.png", ICONS[name])
         items_tex[f"hollow_{name}"] = {"textures": f"textures/items/hollow/{name}"}
     for name, data in blocks():
         put(BP / f"blocks/{name}.json", data)
-        sounds[f"hollow:{name}"] = {"sound": {"node_brine": "amethyst_block", "drum": "copper", "drum_tar": "copper", "locker": "metal", "bench_3": "metal"}.get(
+        block_sounds[f"hollow:{name}"] = {"sound": {"node_brine": "amethyst_block", "drum": "copper", "drum_tar": "copper", "locker": "metal", "bench_3": "metal"}.get(
             name, "stone" if name in ("node_shale", "node_bloom") else "wood")}
     geos = []
     for m in [x for v in NODES.values() for x in v] + list(SINGLE.values()):
@@ -195,9 +264,12 @@ def main(test=False):
     put(RP / "textures/items/hollow/breaker_egg.png", render([BREAKER], .9, (24, 24)).resize((16, 16), 0))
     items_tex["hollow_breaker_egg"] = {"textures": "textures/items/hollow/breaker_egg"}
     breaker()
+    armour()
+    effects()
+    sounds()
     put(RP / "textures/terrain_texture.json", {"resource_pack_name": "hollow", "texture_name": "atlas.terrain", "padding": 8, "num_mip_levels": 4, "texture_data": terrain})
     put(RP / "textures/item_texture.json", {"resource_pack_name": "hollow", "texture_name": "atlas.items", "texture_data": items_tex})
-    put(RP / "blocks.json", {"format_version": [1, 1, 0], **sounds})
+    put(RP / "blocks.json", {"format_version": [1, 1, 0], **block_sounds})
     put(BP / "loot_tables/hollow/none.json", {"pools": []})
     put(BP / "recipes/bar.json", {"format_version": "1.20.10", "minecraft:recipe_furnace": {
         "description": {"identifier": "hollow:bar"}, "tags": ["furnace", "blast_furnace"], "input": "hollow:bloom", "output": "hollow:bar"}})

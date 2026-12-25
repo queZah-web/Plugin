@@ -8,6 +8,8 @@ export const RECIPES = [
   { id: "gaff", cat: "tools", tier: 0, secs: 8, need: { [H("timber")]: 22, [H("shale")]: 5, [H("fibre")]: 6 } },
   { id: "tarcloth", cat: "supplies", tier: 0, secs: 4, need: { [H("fibre")]: 8, [H("brine")]: 5 } },
   { id: "bandage", cat: "supplies", tier: 0, secs: 4, need: { [H("tarcloth")]: 2 } },
+  { id: "rivet", amount: 8, cat: "ammo", tier: 0, secs: 4, need: { [H("bar")]: 1, [H("flash")]: 2 } },
+  { id: "flash", amount: 4, cat: "ammo", tier: 0, secs: 5, need: { [H("brine")]: 3, [H("tar")]: 1 } },
   { id: "bench_1", cat: "stations", tier: 0, secs: 20, need: { [H("timber")]: 70, [H("shale")]: 30, [H("brass")]: 10 } },
 
   { id: "iron_hatchet", cat: "tools", tier: 1, secs: 18, study: 30, need: { [H("timber")]: 18, [H("bar")]: 6, [H("sprocket")]: 1 } },
@@ -17,17 +19,36 @@ export const RECIPES = [
   { id: "torch", out: "minecraft:torch", amount: 4, cat: "supplies", tier: 1, secs: 3, need: { [H("timber")]: 3, [H("tar")]: 1 } },
   { id: "bench_2", cat: "stations", tier: 1, secs: 40, need: { [H("bar")]: 22, [H("brass")]: 90, [H("sprocket")]: 3 } },
 
+  { id: "rivet_pistol", cat: "arms", tier: 1, secs: 25, need: { [H("bar")]: 12, [H("timber")]: 10, [H("pipe")]: 1, [H("lockwork")]: 1 } },
+  { id: "deck_sweeper", cat: "arms", tier: 1, secs: 25, study: 40, need: { [H("bar")]: 14, [H("timber")]: 24, [H("pipe")]: 2 } },
+  { id: "scrapshot", amount: 4, cat: "ammo", tier: 1, secs: 5, need: { [H("shale")]: 4, [H("bar")]: 1, [H("flash")]: 3 } },
+  { id: "oilskin_hood", cat: "armour", tier: 1, secs: 10, need: { [H("tarcloth")]: 5 } },
+  { id: "oilskin_coat", cat: "armour", tier: 1, secs: 14, need: { [H("tarcloth")]: 9, [H("fibre")]: 6 } },
+  { id: "oilskin_trousers", cat: "armour", tier: 1, secs: 12, need: { [H("tarcloth")]: 7 } },
+  { id: "oilskin_boots", cat: "armour", tier: 1, secs: 8, need: { [H("tarcloth")]: 4, [H("tar")]: 1 } },
+
+  { id: "winch_gun", cat: "arms", tier: 2, secs: 40, study: 80, need: { [H("bar")]: 24, [H("pipe")]: 1, [H("spring")]: 2, [H("lockwork")]: 1 } },
+  { id: "lineman_rifle", cat: "arms", tier: 2, secs: 45, study: 90, need: { [H("bar")]: 28, [H("timber")]: 30, [H("pipe")]: 3, [H("lockwork")]: 1 } },
+  { id: "long_bolt", amount: 6, cat: "ammo", tier: 2, secs: 6, need: { [H("bar")]: 2, [H("flash")]: 4 } },
+  { id: "muffler", cat: "arms", tier: 2, secs: 15, need: { [H("pipe")]: 1, [H("tarcloth")]: 3 } },
+  { id: "spyglass_sight", cat: "arms", tier: 2, secs: 20, study: 50, need: { [H("brine")]: 8, [H("brass")]: 20, [H("plate")]: 1 } },
+  { id: "deep_drum", cat: "arms", tier: 2, secs: 20, study: 50, need: { [H("bar")]: 8, [H("spring")]: 2, [H("plate")]: 1 } },
+  { id: "diver_helm", cat: "armour", tier: 2, secs: 25, study: 60, need: { [H("bar")]: 10, [H("plate")]: 2, [H("tarcloth")]: 3 } },
+  { id: "diver_plate", cat: "armour", tier: 2, secs: 30, study: 70, need: { [H("bar")]: 18, [H("plate")]: 4, [H("tarcloth")]: 4 } },
+  { id: "diver_greaves", cat: "armour", tier: 2, secs: 28, study: 60, need: { [H("bar")]: 14, [H("plate")]: 3, [H("tarcloth")]: 3 } },
+  { id: "diver_boots", cat: "armour", tier: 2, secs: 20, study: 40, need: { [H("bar")]: 8, [H("plate")]: 2, [H("tarcloth")]: 2 } },
   { id: "plate", cat: "parts", tier: 2, secs: 12, need: { [H("bar")]: 4, [H("tar")]: 1 } },
   { id: "spring", cat: "parts", tier: 2, secs: 12, study: 45, need: { [H("bar")]: 4, [H("brass")]: 12 } },
   { id: "sprocket", cat: "parts", tier: 2, secs: 14, study: 45, need: { [H("bar")]: 4, [H("brass")]: 12 } },
   { id: "iron_door", out: "minecraft:iron_door", cat: "stations", tier: 2, secs: 20, need: { [H("plate")]: 4, [H("sprocket")]: 1 } },
   { id: "bench_3", cat: "stations", tier: 2, secs: 60, need: { [H("bar")]: 55, [H("brass")]: 240, [H("spring")]: 4, [H("plate")]: 6 } },
 
+  { id: "gale_carbine", cat: "arms", tier: 3, secs: 60, study: 160, need: { [H("bar")]: 40, [H("plate")]: 2, [H("spring")]: 4, [H("lockwork")]: 2 } },
   { id: "steel_hatchet", cat: "tools", tier: 3, secs: 30, study: 110, need: { [H("bar")]: 15, [H("spring")]: 2, [H("plate")]: 2 } },
   { id: "steel_pick", cat: "tools", tier: 3, secs: 30, study: 110, need: { [H("bar")]: 18, [H("spring")]: 2, [H("plate")]: 3 } },
 ].map((r) => ({ out: H(r.id), amount: 1, ...r }));
 
-export const CATEGORIES = ["tools", "supplies", "parts", "stations"];
+export const CATEGORIES = ["tools", "arms", "ammo", "armour", "supplies", "parts", "stations"];
 export const recipe = (id) => RECIPES.find((r) => r.id === id);
 
 /** What the breaker tears out of one item. Fractions are a chance for one more. */
@@ -37,6 +58,8 @@ export const SALVAGE = {
   [H("pipe")]: { [H("brass")]: 4, [H("bar")]: 2.5 },
   [H("plate")]: { [H("brass")]: 3, [H("bar")]: 3 },
   [H("tarcloth")]: { [H("fibre")]: 4 },
+  [H("lockwork")]: { [H("brass")]: 14, [H("bar")]: 3 },
+  [H("rivet")]: {}, [H("scrapshot")]: {}, [H("long_bolt")]: {}, [H("flash")]: {}, // powder does not go in the breaker
 };
 for (const r of RECIPES) {
   if (SALVAGE[r.out] || !r.out.startsWith("hollow:")) continue;
@@ -47,7 +70,7 @@ for (const r of RECIPES) {
 export const LOOT = {
   drum: {
     always: [["brass", 3, 6]], rolls: [1, 2],
-    pool: [["pipe", 1, 1, 14], ["sprocket", 1, 1, 9], ["spring", 1, 1, 6], ["plate", 1, 2, 12], ["tarcloth", 2, 4, 16], ["fibre", 6, 14, 14], ["bar", 1, 3, 12]],
+    pool: [["pipe", 1, 1, 14], ["sprocket", 1, 1, 9], ["spring", 1, 1, 6], ["plate", 1, 2, 12], ["tarcloth", 2, 4, 16], ["fibre", 6, 14, 14], ["bar", 1, 3, 12], ["rivet", 4, 10, 8], ["lockwork", 1, 1, 2]],
   },
   drum_tar: {
     always: [["tar", 3, 7], ["brass", 1, 3]], rolls: [0, 1],
@@ -56,7 +79,10 @@ export const LOOT = {
   locker: {
     always: [["brass", 12, 24]], rolls: [2, 4],
     pool: [["sprocket", 1, 3, 16], ["spring", 1, 2, 12], ["pipe", 1, 3, 14], ["plate", 2, 4, 14], ["bandage", 1, 3, 12], ["bar", 4, 9, 12],
-      ["iron_hatchet", 1, 1, 6], ["iron_pick", 1, 1, 6], ["steel_hatchet", 1, 1, 1], ["steel_pick", 1, 1, 1]],
+      ["iron_hatchet", 1, 1, 6], ["iron_pick", 1, 1, 6], ["steel_hatchet", 1, 1, 1], ["steel_pick", 1, 1, 1],
+      ["lockwork", 1, 1, 10], ["rivet", 12, 24, 12], ["scrapshot", 4, 10, 8], ["long_bolt", 6, 14, 5],
+      ["rivet_pistol", 1, 1, 5], ["deck_sweeper", 1, 1, 4], ["winch_gun", 1, 1, 2], ["lineman_rifle", 1, 1, 1],
+      ["spyglass_sight", 1, 1, 3], ["deep_drum", 1, 1, 3], ["diver_helm", 1, 1, 2], ["diver_plate", 1, 1, 1]],
   },
 };
 
@@ -79,3 +105,18 @@ export const NODES = {
   [H("node_timber")]: { item: H("timber"), base: 8, tool: "hatchet", hit: "hit.wood", crack: "dig.wood" },
 };
 export const TOOL_POWER = { shale: 1, iron: 1.7, steel: 2.4 };
+
+/** rate, reload: ticks. spread: degrees. near: full damage up to here, then it fades to 45% at range. */
+export const GUNS = {
+  [H("rivet_pistol")]: { ammo: H("rivet"), mag: 9, rate: 5, dmg: 5, spread: 1.3, near: 16, range: 42, kick: 0.22, reload: 28, sound: "pistol" },
+  [H("deck_sweeper")]: { ammo: H("scrapshot"), mag: 2, rate: 9, dmg: 1.9, pellets: 8, spread: 5.5, near: 7, range: 24, kick: 0.6, reload: 38, sound: "sweeper" },
+  [H("winch_gun")]: { ammo: H("rivet"), mag: 26, rate: 3, auto: true, dmg: 3, spread: 2.4, near: 14, range: 44, kick: 0.16, reload: 42, sound: "winch" },
+  [H("lineman_rifle")]: { ammo: H("long_bolt"), mag: 5, rate: 16, dmg: 11, spread: 0.35, near: 50, range: 96, kick: 0.5, reload: 50, sound: "rifle" },
+  [H("gale_carbine")]: { ammo: H("long_bolt"), mag: 24, rate: 4, auto: true, dmg: 5, spread: 1.4, near: 32, range: 72, kick: 0.26, reload: 46, sound: "carbine" },
+};
+/** Each fitting trades something for what it gives. */
+export const FITTINGS = {
+  [H("spyglass_sight")]: { aim: 0.45, zoom: 38 },
+  [H("muffler")]: { quiet: 0.3, dmg: 0.9 },
+  [H("deep_drum")]: { mag: 1.5, reload: 1.35 },
+};

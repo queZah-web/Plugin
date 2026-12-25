@@ -158,6 +158,14 @@ I().rows(2, [(4, 11), (4, 11), (3, 12)], "tar", 3).rows(5, [(3, 6)] * 9, "verdi"
 I().rows(4, [(3, 6)] * 5, "cloth", 2).rows(4, [(9, 12)] * 5, "cloth", 2).rows(9, [(1, 6), (1, 6), (1, 6)], "iron", 2) \
     .rows(9, [(9, 14), (9, 14), (9, 14)], "iron", 2).line(3, 7, 6, 7, "brass", 4).line(9, 7, 12, 7, "brass", 4).done("diver_boots")
 
+haft(I()).rows(1, [(7, 11), (6, 12), (5, 13), (5, 13), (6, 12), (8, 10)], "bark", 3).line(6, 3, 8, 1, "rope", 4).line(10, 6, 13, 3, "rope", 3).done("rigging_mallet")
+I().rows(6, [(3, 12)] * 8, "brass", 3).rows(2, [(5, 10), (4, 5), (4, 5), (4, 5)], "iron", 4).rows(3, [(10, 11), (10, 11), (10, 11)], "iron", 2) \
+    .rows(8, [(4, 5), (4, 5)], "signal", 3).rows(8, [(7, 8), (7, 8)], "brine", 4).rows(8, [(10, 11), (10, 11)], "verdi", 3).rows(11, [(6, 9)], "tar", 2).done("signal_lock")
+I().rows(1, [(4, 11)] * 14, "wood", 3).line(6, 2, 6, 13, "wood", 1).line(9, 2, 9, 13, "wood", 1).rows(3, [(4, 11)], "iron", 3).rows(11, [(4, 11)], "iron", 3) \
+    .px(10, 8, "brass", 5).px(10, 9, "brass", 3).done("timber_door")
+I().rows(1, [(4, 11)] * 14, "iron", 3).rows(3, [(6, 9), (6, 9), (6, 9)], "brass", 3).rows(4, [(7, 8)], "tar", 1).rows(9, [(4, 11)], "verdi", 3).rows(12, [(4, 11)], "verdi", 3) \
+    .px(5, 2, "rust", 3).px(10, 7, "brass", 5).px(5, 11, "rust", 4).done("bulkhead_door")
+
 
 # --- guns: drawn flat as (from, to, bottom, top, ramp, value) along the barrel, then laid on the diagonal
 def gun(name, parts):

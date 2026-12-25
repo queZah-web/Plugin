@@ -10,6 +10,9 @@ export const RECIPES = [
   { id: "bandage", cat: "supplies", tier: 0, secs: 4, need: { [H("tarcloth")]: 2 } },
   { id: "rivet", amount: 8, cat: "ammo", tier: 0, secs: 4, need: { [H("bar")]: 1, [H("flash")]: 2 } },
   { id: "flash", amount: 4, cat: "ammo", tier: 0, secs: 5, need: { [H("brine")]: 3, [H("tar")]: 1 } },
+  { id: "rigging_mallet", cat: "building", tier: 0, secs: 6, need: { [H("timber")]: 20 } },
+  { id: "timber_door", cat: "building", tier: 0, secs: 8, need: { [H("timber")]: 30, [H("fibre")]: 4 } },
+  { id: "mooring_post", cat: "building", tier: 0, secs: 15, need: { [H("timber")]: 60, [H("shale")]: 20 } },
   { id: "bench_1", cat: "stations", tier: 0, secs: 20, need: { [H("timber")]: 70, [H("shale")]: 30, [H("brass")]: 10 } },
 
   { id: "iron_hatchet", cat: "tools", tier: 1, secs: 18, study: 30, need: { [H("timber")]: 18, [H("bar")]: 6, [H("sprocket")]: 1 } },
@@ -19,6 +22,8 @@ export const RECIPES = [
   { id: "torch", out: "minecraft:torch", amount: 4, cat: "supplies", tier: 1, secs: 3, need: { [H("timber")]: 3, [H("tar")]: 1 } },
   { id: "bench_2", cat: "stations", tier: 1, secs: 40, need: { [H("bar")]: 22, [H("brass")]: 90, [H("sprocket")]: 3 } },
 
+  { id: "signal_lock", cat: "building", tier: 1, secs: 12, need: { [H("bar")]: 6, [H("brass")]: 5 } },
+  { id: "bulkhead_door", cat: "building", tier: 1, secs: 20, need: { [H("bar")]: 24, [H("sprocket")]: 1 } },
   { id: "rivet_pistol", cat: "arms", tier: 1, secs: 25, need: { [H("bar")]: 12, [H("timber")]: 10, [H("pipe")]: 1, [H("lockwork")]: 1 } },
   { id: "deck_sweeper", cat: "arms", tier: 1, secs: 25, study: 40, need: { [H("bar")]: 14, [H("timber")]: 24, [H("pipe")]: 2 } },
   { id: "scrapshot", amount: 4, cat: "ammo", tier: 1, secs: 5, need: { [H("shale")]: 4, [H("bar")]: 1, [H("flash")]: 3 } },
@@ -40,7 +45,6 @@ export const RECIPES = [
   { id: "plate", cat: "parts", tier: 2, secs: 12, need: { [H("bar")]: 4, [H("tar")]: 1 } },
   { id: "spring", cat: "parts", tier: 2, secs: 12, study: 45, need: { [H("bar")]: 4, [H("brass")]: 12 } },
   { id: "sprocket", cat: "parts", tier: 2, secs: 14, study: 45, need: { [H("bar")]: 4, [H("brass")]: 12 } },
-  { id: "iron_door", out: "minecraft:iron_door", cat: "stations", tier: 2, secs: 20, need: { [H("plate")]: 4, [H("sprocket")]: 1 } },
   { id: "bench_3", cat: "stations", tier: 2, secs: 60, need: { [H("bar")]: 55, [H("brass")]: 240, [H("spring")]: 4, [H("plate")]: 6 } },
 
   { id: "gale_carbine", cat: "arms", tier: 3, secs: 60, study: 160, need: { [H("bar")]: 40, [H("plate")]: 2, [H("spring")]: 4, [H("lockwork")]: 2 } },
@@ -48,7 +52,7 @@ export const RECIPES = [
   { id: "steel_pick", cat: "tools", tier: 3, secs: 30, study: 110, need: { [H("bar")]: 18, [H("spring")]: 2, [H("plate")]: 3 } },
 ].map((r) => ({ out: H(r.id), amount: 1, ...r }));
 
-export const CATEGORIES = ["tools", "arms", "ammo", "armour", "supplies", "parts", "stations"];
+export const CATEGORIES = ["tools", "building", "arms", "ammo", "armour", "supplies", "parts", "stations"];
 export const recipe = (id) => RECIPES.find((r) => r.id === id);
 
 /** What the breaker tears out of one item. Fractions are a chance for one more. */

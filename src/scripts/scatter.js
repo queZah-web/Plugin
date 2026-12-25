@@ -1,13 +1,14 @@
 // Nodes and drums live in fixed, seeded slots. A slot refills where it was emptied.
 import { world, LocationInUnloadedChunkError } from "@minecraft/server";
 import { SCATTER } from "./config.js";
+import { sheltered } from "./claims.js";
 import { every, load, mapSeed, now, overworld, rng, save } from "./util.js";
 import { mapCentre, mapHalf } from "./edge.js";
 
 const NATURAL = new Set(["grass_block", "dirt", "coarse_dirt", "podzol", "sand", "red_sand", "gravel", "stone", "granite", "diorite", "andesite",
   "snow", "snow_block", "mycelium", "moss_block", "pale_moss_block", "mud", "clay", "sandstone", "red_sandstone", "terracotta", "calcite", "tuff",
   "deepslate", "rooted_dirt", "packed_mud", "orange_terracotta", "yellow_terracotta", "brown_terracotta", "red_terracotta", "white_terracotta", "light_gray_terracotta"].map((n) => `minecraft:${n}`));
-const SOFT = /^minecraft:(air|snow_layer|short_grass|tall_grass|fern|large_fern|deadbush|bush|firefly_bush|leaf_litter|wildflowers|pink_petals|short_dry_grass|tall_dry_grass|dandelion|poppy|cornflower|allium|azure_bluet|oxeye_daisy|lily_of_the_valley|blue_orchid|\w+_tulip|sunflower|lilac|rose_bush|peony|\w+_mushroom|vine)$/;
+export const SOFT = /^minecraft:(air|snow_layer|short_grass|tall_grass|fern|large_fern|deadbush|bush|firefly_bush|leaf_litter|wildflowers|pink_petals|short_dry_grass|tall_dry_grass|dandelion|poppy|cornflower|allium|azure_bluet|oxeye_daisy|lily_of_the_valley|blue_orchid|\w+_tulip|sunflower|lilac|rose_bush|peony|\w+_mushroom|vine)$/;
 export const LEAVES = /leaves|_log$|mushroom_block|mushroom_stem|bee_nest|cocoa|mangrove_roots|_stem$/;
 const NODE_ODDS = [["node_timber", 0.32], ["node_shale", 0.62], ["node_bloom", 0.84], ["node_brine", 1]];
 
@@ -95,6 +96,7 @@ export function fillAround(dim, at) {
         if (ground === undefined) return;
         const spot = ground?.above();
         if (!spot || !SOFT.test(spot.typeId)) { c.state[i] = wait(s.type); dirty = true; return; }
+        if (sheltered(spot.location)) { c.state[i] = wait(s.type); dirty = true; return; } // not in someone's living room
         const over = spot.above();
         if (over && over.typeId !== "minecraft:air" && SOFT.test(over.typeId)) over.setType("minecraft:air");
         spot.setType(`hollow:${s.type}`);

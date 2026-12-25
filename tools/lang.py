@@ -18,9 +18,15 @@ ITEMS = {
     "oilskin_trousers": ("Oilskin Trousers", "بنطال مشمع"), "oilskin_boots": ("Oilskin Boots", "حذاء مشمع"),
     "diver_helm": ("Diver's Helm", "خوذة الغوّاص"), "diver_plate": ("Diver's Plate", "درع الغوّاص"),
     "diver_greaves": ("Diver's Greaves", "واقي ساق الغوّاص"), "diver_boots": ("Lead Boots", "حذاء رصاصي"),
+    "rigging_mallet": ("Rigging Mallet", "مطرقة البنّاء"), "signal_lock": ("Signal Lock", "قفل الأعلام"),
+    "timber_door": ("Timber Door", "باب خشبي"), "bulkhead_door": ("Bulkhead Door", "باب حجرة حديدي"),
     "bandage": ("Salt Dressing", "ضماد ملحي"), "logbook": ("Salvor's Logbook", "دفتر المنقّب"),
 }
 BLOCKS = {
+    "hull_1": ("Lashed Timber", "خشب مربوط"), "hull_2": ("Packed Shale", "صخر مرصوص"), "hull_3": ("Riveted Iron", "حديد مبرشم"),
+    "hull_4": ("Armoured Hull", "هيكل مصفّح"), "hull_step": ("Lashed Step", "درجة خشبية"),
+    "door_timber": ("Timber Door", "باب خشبي"), "door_bulkhead": ("Bulkhead Door", "باب حجرة حديدي"),
+    "mooring_post": ("Mooring Post", "عمود الإرساء"),
     "node_shale": ("Shale Outcrop", "نتوء صخري"), "node_bloom": ("Bloom Outcrop", "نتوء حديد"),
     "node_brine": ("Brine Cluster", "تجمّع ملح"), "node_timber": ("Driftwood Heap", "كومة خشب"),
     "drum": ("Washed-up Drum", "برميل جرفه البحر"), "drum_tar": ("Tar Drum", "برميل قطران"),
@@ -33,6 +39,37 @@ TEXT = {
     "itemGroup.name.hollow": ("Hollowtide", "Hollowtide"),
     "hollow.cat.tools": ("Tools", "أدوات"), "hollow.cat.supplies": ("Supplies", "مؤن"),
     "hollow.cat.parts": ("Parts", "قطع"), "hollow.cat.stations": ("Stations", "محطات"),
+    "hollow.cat.building": ("Building", "بناء"),
+    "hollow.build.help": ("Pick what the mallet does. Sneak and use it to come back here.", "اختر عمل المطرقة. انحنِ واستخدمها للرجوع إلى هنا."),
+    "hollow.build.pick": ("Use the mallet to pick a piece", "استخدم المطرقة لاختيار قطعة"),
+    "hollow.build.floor": ("Floor", "أرضية"), "hollow.build.floor_d": ("On ground, or on the side of hull", "على الأرض أو على جانب البناء"),
+    "hollow.build.wall": ("Wall", "جدار"), "hollow.build.wall_d": ("On a floor, on the side you face", "على أرضية، بالجهة التي تنظر إليها"),
+    "hollow.build.doorway": ("Doorway", "مدخل باب"), "hollow.build.doorway_d": ("A wall with room for a door", "جدار فيه مكان لباب"),
+    "hollow.build.port": ("Firing Port", "فتحة رماية"), "hollow.build.port_d": ("A wall with a gap at eye height", "جدار بفتحة على مستوى العين"),
+    "hollow.build.stairs": ("Stairs", "درج"), "hollow.build.stairs_d": ("One storey up, opens the ceiling", "طابق للأعلى ويفتح السقف"),
+    "hollow.build.upgrade": ("Upgrade", "ترقية"), "hollow.build.upgrade_d": ("Timber, shale, iron, armour", "خشب، صخر، حديد، تصفيح"),
+    "hollow.build.repair": ("Repair", "إصلاح"), "hollow.build.repair_d": ("Takes the cracks out", "يزيل التشققات"),
+    "hollow.build.demolish": ("Demolish", "هدم"), "hollow.build.demolish_d": ("Crew only, half comes back", "للطاقم فقط، ويعود النصف"),
+    "hollow.err.aim": ("That won't hold a floor.", "لا يمكن وضع أرضية هنا."), "hollow.err.support": ("Nothing to stand on.", "لا يوجد ما يسندها."),
+    "hollow.err.onfloor": ("Aim at the top of a hull floor.", "صوّب على سطح أرضية مبنية."), "hollow.err.inside": ("Aim at the middle of the room.", "صوّب على وسط الغرفة."),
+    "hollow.err.blocked": ("Something is in the way.", "يوجد عائق."), "hollow.err.already": ("Already built.", "مبنية مسبقاً."),
+    "hollow.err.unloaded": ("Too far away to tell.", "المكان بعيد جداً."), "hollow.err.overworld": ("Only on the seabed.", "في العالم الرئيسي فقط."),
+    "hollow.err.wreck": ("Too close to a wreck.", "قريب جداً من حطام."), "hollow.err.standing": ("Someone is standing there.", "هناك من يقف في المكان."),
+    "hollow.err.nothull": ("Aim at hull.", "صوّب على جزء مبني."), "hollow.err.top": ("It doesn't get better than this.", "وصلت لأعلى مستوى."),
+    "hollow.err.sound": ("Nothing to repair.", "لا شيء يحتاج إصلاحاً."), "hollow.err.notcrew": ("Only the crew of a mooring post can do that.", "هذا لطاقم عمود الإرساء فقط."),
+    "hollow.err.doorspace": ("A door needs two clear blocks on solid ground.", "الباب يحتاج مكعبين فارغين فوق أرض صلبة."), "hollow.err.locked": ("It already has a lock.", "عليه قفل مسبقاً."),
+    "hollow.err.near": ("Another mooring is too close.", "يوجد عمود إرساء قريب."), "hollow.err.posts": ("You keep too many posts already.", "لديك أعمدة كثيرة."),
+    "hollow.err.prepaid": ("Paid as far ahead as it goes.", "وصلت لأقصى مدة دفع."),
+    "hollow.claim.barred": ("§cThis ground is moored.", "§cهذه الأرض محمية."), "hollow.claim.founded": ("Moored: %s blocks across. Free for the first day.", "تمت الحماية: عرضها %s مكعب. اليوم الأول مجاني."),
+    "hollow.claim.of": ("Held by %s", "المالك: %s"), "hollow.claim.holds": ("Holds for %s h", "محمية لمدة %s ساعة"), "hollow.claim.lapsed": ("Lapsed. The hull is rotting.", "انتهت الحماية والبناء يتآكل."),
+    "hollow.claim.dues": ("One day costs", "تكلفة اليوم الواحد"), "hollow.claim.pay": ("Pay %s d", "ادفع %s يوم"), "hollow.claim.join": ("Join the crew", "انضم للطاقم"),
+    "hollow.claim.leave": ("Leave the crew", "اترك الطاقم"), "hollow.claim.seize": ("Take it over", "استولِ عليه"), "hollow.claim.open": ("Let people join", "اسمح بالانضمام"),
+    "hollow.claim.close": ("Stop letting people join", "أوقف الانضمام"), "hollow.claim.crew": ("Crew", "الطاقم"), "hollow.claim.crew_help": ("Pick someone to strike them off.", "اختر شخصاً لإزالته."),
+    "hollow.claim.crew_none": ("Nobody has joined yet.", "لم ينضم أحد بعد."),
+    "hollow.lock.set": ("Choose four flags", "اختر أربعة أعلام"), "hollow.lock.enter": ("Which four flags?", "ما هي الأعلام الأربعة؟"), "hollow.lock.flag": ("Flag %s", "العلم %s"),
+    "hollow.lock.wrong": ("Wrong flags.", "أعلام خاطئة."), "hollow.lock.change": ("Change the flags", "غيّر الأعلام"), "hollow.lock.remove": ("Take the lock off", "أزل القفل"),
+    "hollow.flag.anchor": ("Anchor", "مرساة"), "hollow.flag.gull": ("Gull", "نورس"), "hollow.flag.wave": ("Wave", "موجة"),
+    "hollow.flag.sun": ("Sun", "شمس"), "hollow.flag.bell": ("Bell", "جرس"), "hollow.flag.star": ("Star", "نجمة"),
     "hollow.cat.arms": ("Arms", "أسلحة"), "hollow.cat.ammo": ("Ammunition", "ذخيرة"), "hollow.cat.armour": ("Armour", "دروع"),
     "hollow.ui.smith": ("Fit the gun in hand", "ركّب على السلاح في يدك"),
     "hollow.ui.smith_help": ("%s of %s mounts used. Pick a fitting to mount it or take it off.", "المستخدم %s من %s. اختر قطعة لتركيبها أو إزالتها."),
@@ -64,10 +101,12 @@ TEXT = {
         "§6Salvage§r\\nBreak drums, open lockers. Brass scrap only comes from salvage.\\n\\n"
         "§6Hull breaker§r\\nFound inside wrecks. Fill the top row, hit the machine to start it, take the pieces from the lower rows.\\n\\n"
         "§6Plans§r\\nSome things must be studied first: find one, bring brass to a bench.\\n\\n"
+        "§6Building§r\\nUse the rigging mallet to pick a piece, then aim: the outline shows where it goes. Start with a floor. Place a mooring post and keep it paid, or strangers and rot get in. Use a signal lock on a door to set its flags.\\n\\n"
         "§6Guns§r\\nHold use to fire, hit to reload, sneak to steady your aim. Fast walking and long bursts throw shots wide. Drums can be shot open.",
         "§6التجميع§r\\nاضرب الصخور وأكوام الخشب. الضرب بإيقاع ثابت يعطي أكثر. الأشجار تعطي خشباً، وانحنِ إذا أردت الجذع كاملاً. اقطع العشب للألياف.\\n\\n"
         "§6الخردة§r\\nاكسر البراميل وافتح الخزائن. النحاس لا يأتي إلا من الخردة.\\n\\n"
         "§6كسّارة الحطام§r\\nتجدها داخل السفن. ضع الأغراض في الصف الأول، واضرب الآلة لتشغيلها، وخذ الناتج من الصفوف السفلية.\\n\\n"
         "§6المخططات§r\\nبعض الأشياء تحتاج دراسة أولاً: اعثر على قطعة وأحضر النحاس إلى الطاولة.\\n\\n"
+        "§6البناء§r\\nاستخدم المطرقة لاختيار قطعة ثم صوّب، والإطار يوضح مكانها. ابدأ بأرضية. ضع عمود إرساء وادفع تكلفته، وإلا دخل الغرباء وتآكل البناء. استخدم قفل الأعلام على الباب لضبط شيفرته.\\n\\n"
         "§6الأسلحة§r\\nاضغط مطولاً للإطلاق، واضرب لإعادة التلقيم، وانحنِ لتثبيت التصويب. الحركة والرشقات الطويلة تشتت الطلقات. البراميل تنفجر بالرصاص."),
 }

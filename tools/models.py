@@ -143,6 +143,48 @@ def breaker():
     return m
 
 
+def step():
+    m = Model("hull_step", 61)
+    m.box((-8, 0, -8), (16, 8, 16), "wood:plank")
+    m.box((-8, 8, 0), (16, 8, 8), "wood:plank", faces={"north": "pale:plank"})
+    m.box((-8.2, 0, -8.2), (2, 8.2, 16.4), "rope:coil")
+    m.box((6.2, 0, -8.2), (2, 8.2, 16.4), "rope:coil")
+    return m
+
+
+def door(kind, upper, open_):
+    """Closed doors sit in the middle of the wall; open ones swing flat against the left side."""
+    m = Model(f"door_{kind}_{'top' if upper else 'low'}{'_open' if open_ else ''}", 70 + upper)
+    body, band = {"timber": ("wood:plank:v", "iron:grime"), "bulkhead": ("iron:drip", "verdi:plate")}[kind]
+
+    def slab(o, s, mat):  # drawn as if closed, thickness on z
+        if open_:
+            o, s = (-8 + (o[2] + 2), o[1], -o[0] - s[0]), (s[2], s[1], s[0])
+        m.box(o, s, mat)
+    slab((-8, 0, -1.5), (16, 16, 3), body)
+    for y in ((3, 11) if kind == "timber" else (0, 13) if upper else (1, 12)):
+        slab((-8, y, -2), (16, 3, 4), band)
+    if not upper:
+        slab((4, 13 if kind == "timber" else 7, -3), (2, 2, 6), "brass")
+    elif kind == "bulkhead":
+        slab((-3, 4, -2), (6, 6, 4), "brass:plate")
+        slab((-2, 5, -2.2), (4, 4, 4.4), "tar:grime")
+    return m
+
+
+def mooring():
+    m = Model("mooring_post", 90)
+    m.box((-7, 0, -7), (14, 3, 14), "shale:rock")
+    m.box((-3, 3, -3), (6, 14, 6), "bark:plank:v")
+    m.box((-4, 5, -4), (8, 4, 8), "rope:coil")
+    m.box((-4, 15, -4), (8, 2, 8), "iron:plate")
+    m.box((-7, 12, -1.5), (14, 2, 3), "iron:grime")
+    m.box((-1.5, 17, -1.5), (3, 3, 3), "signal")
+    m.box((-2, 20, -2), (4, 1, 4), "brass")
+    m.box((4, 3, 2), (4, 1, 4), "rope:coil", rot=[0, 20, 0])
+    return m
+
+
 NODES = {
     "node_shale": rocks("node_shale", 11, "shale"),
     "node_bloom": rocks("node_bloom", 12, "shale", "bloom:rock"),
@@ -154,4 +196,7 @@ SINGLE = {
     "drum_tar": drum("drum_tar", 32, "tar", "tar:grime", "signal:stripe"),
     "locker": locker(), "bench_1": bench(1), "bench_2": bench(2), "bench_3": bench(3),
 }
+SINGLE["hull_step"] = step()
+SINGLE["mooring_post"] = mooring()
+DOORS = [door(k, u, o) for k in ("timber", "bulkhead") for u in (False, True) for o in (False, True)]
 BREAKER = breaker()

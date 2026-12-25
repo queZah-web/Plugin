@@ -3,6 +3,7 @@ import { world, system, BlockPermutation } from "@minecraft/server";
 import { WRECK } from "./config.js";
 import { every, guard, load, mapSeed, now, overworld, rng, save } from "./util.js";
 import { mapCentre, mapHalf } from "./edge.js";
+import { claimAt } from "./claims.js";
 import { groundAt, LEAVES } from "./scatter.js";
 
 const HULL = 16; // half length
@@ -167,6 +168,7 @@ async function settle(gx, gz) {
       if (areas.hasTickingArea(area)) areas.removeTickingArea(area); // left over from a crash
       await areas.createTickingArea(area, opts);
       try {
+        if (claimAt({ x: c.x, y: 64, z: c.z }, 60)) continue;
         const ax = rng(c.x, c.z)() < 0.5;
         const y = survey(dim, c, ax);
         if (y === undefined) continue;

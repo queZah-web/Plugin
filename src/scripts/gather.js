@@ -1,6 +1,7 @@
 import { world, system } from "@minecraft/server";
 import { CHIP } from "./config.js";
 import { NODES, TOOL_POWER, rollLoot } from "./data.js";
+import { barred } from "./claims.js";
 import { emptied } from "./scatter.js";
 import { between, give, guard, isCreative, stacks, nameOf, wear } from "./util.js";
 
@@ -66,7 +67,7 @@ world.beforeEvents.playerBreakBlock.subscribe(guard("break", (ev) => {
     return;
   }
   // Logs come off as timber. Sneak to keep the log whole for building.
-  if (LOG.test(block.typeId) && !player.isSneaking) {
+  if (LOG.test(block.typeId) && !player.isSneaking && !barred(player, block.location)) {
     ev.cancel = true;
     const { dimension, location, typeId } = block;
     const tool = toolOf(itemStack);

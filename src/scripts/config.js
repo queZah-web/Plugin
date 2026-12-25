@@ -28,3 +28,33 @@ export const CHIP = {
   comboStep: 0.15,
   comboMax: 3,
 };
+
+export const CLAIM = {
+  radius: 20,        // blocks each way from the post
+  down: 10,
+  up: 30,
+  perPlayer: 3,
+  grace: 24 * 3600,  // a fresh post holds this long for free
+  maxDays: 7,
+  minWeight: 60,
+  // per hull block per day, by tier
+  dues: [
+    { "hollow:timber": 1 / 8 },
+    { "hollow:shale": 1 / 7 },
+    { "hollow:bar": 1 / 16 },
+    { "hollow:bar": 1 / 14, "hollow:plate": 1 / 60 },
+  ],
+};
+
+export const HULL = {
+  // cost of one block; the first is for building, the rest for upgrading into that tier
+  cost: [
+    { "hollow:timber": 1 },
+    { "hollow:shale": 1.5 },
+    { "hollow:bar": 0.75 },
+    { "hollow:bar": 1, "hollow:plate": 0.2 },
+  ],
+  rot: [0.04, 0.025, 0.018, 0.012], // chance per random tick once nobody pays
+  piling: 6,         // how far a floor may stand above the ground
+  wreckGap: 30,
+};

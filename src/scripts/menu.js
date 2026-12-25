@@ -6,8 +6,8 @@ import { fitsOf, toggleFit, GUN_SLOTS } from "./arms.js";
 import { count, guard, inventoryOf, nameOf, t } from "./util.js";
 
 const icon = (r) => (r.out.startsWith("hollow:")
-  ? `textures/${r.out.includes("bench") ? "ui/hollow" : "items/hollow"}/${r.out.slice(7)}`
-  : { furnace: "textures/blocks/furnace_front_off", chest: "textures/blocks/chest_front", torch: "textures/blocks/torch_on", iron_door: "textures/items/door_iron" }[r.id]);
+  ? `textures/${/bench|mooring/.test(r.out) ? "ui/hollow" : "items/hollow"}/${r.out.slice(7)}`
+  : { furnace: "textures/blocks/furnace_front_off", chest: "textures/blocks/chest_front", torch: "textures/blocks/torch_on" }[r.id]);
 const line = (...parts) => ({ rawtext: parts.map((p) => (typeof p === "string" ? { text: p } : p)) });
 
 async function show(player, form) {
@@ -96,7 +96,7 @@ async function gunsmith(player, tier) {
 export async function openBench(player, tier) {
   const cats = CATEGORIES.filter((c) => RECIPES.some((r) => r.cat === c && r.tier <= tier));
   const form = new ActionFormData().title(tier ? nameOf(`hollow:bench_${tier}`) : nameOf("hollow:logbook"));
-  for (const c of cats) form.button(t(`hollow.cat.${c}`), `textures/items/hollow/${{ tools: "iron_pick", arms: "rivet_pistol", ammo: "rivet", armour: "diver_helm", supplies: "bandage", parts: "sprocket", stations: "timber" }[c]}`);
+  for (const c of cats) form.button(t(`hollow.cat.${c}`), `textures/items/hollow/${{ tools: "iron_pick", building: "rigging_mallet", arms: "rivet_pistol", ammo: "rivet", armour: "diver_helm", supplies: "bandage", parts: "sprocket", stations: "timber" }[c]}`);
   form.button(t("hollow.ui.queue"), "textures/items/hollow/spring");
   form.button(t("hollow.ui.guide"), "textures/items/hollow/logbook");
   if (tier) form.button(t("hollow.ui.smith"), "textures/items/hollow/lockwork");

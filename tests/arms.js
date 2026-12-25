@@ -32,7 +32,7 @@ async function run() {
     if (foe?.isValid) foe.remove();
     foe = dim.spawnEntity("minecraft:iron_golem", { x: o.x + dist + 0.5, y: o.y, z: o.z + 0.5 });
     foe.addEffect("slowness", 9999, { amplifier: 250, showParticles: false });
-    await sleep(8); p.lookAtEntity(foe); await sleep(4);
+    await sleep(8); p.lookAtLocation({ ...foe.location, y: foe.location.y + 1.5 }); await sleep(4); // chest, not feet
   };
 
   // spread stays inside its cone and stays a unit vector

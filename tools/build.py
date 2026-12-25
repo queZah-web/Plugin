@@ -9,15 +9,16 @@ import zipfile
 from pathlib import Path
 
 from armour import PIECES, SETS, SLOTS, sheets
+from hulls import GLYPHS, HULLS, glyph
 from icons import ICONS
 from kit import render
 from lang import BLOCKS, ITEMS, TEXT
-from models import BREAKER, NODES, SINGLE
+from models import BREAKER, DOORS, NODES, SINGLE
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(os.environ.get("HOLLOW_OUT", ROOT / "build"))
 BP, RP = OUT / "Hollowtide_BP", OUT / "Hollowtide_RP"
-VERSION, ENGINE, FMT = [0, 2, 0], [1, 26, 70], "1.26.70"
+VERSION, ENGINE, FMT = [0, 3, 0], [1, 26, 70], "1.26.70"
 NS = uuid.UUID("6f0b1d6e-4c0f-4c53-9f3a-7a4a1f1d6c21")
 
 
@@ -80,6 +81,13 @@ def item(name):
         c |= {"minecraft:max_stack_size": 16, "minecraft:use_modifiers": {"use_duration": 1.6, "movement_modifier": 0.4},
               "minecraft:use_animation": "bow", "minecraft:food": {"nutrition": 0, "saturation_modifier": 0, "can_always_eat": True},
               "hollow:dressing": {}}
+    elif name == "rigging_mallet":
+        cat = "equipment"
+        c |= {"minecraft:max_stack_size": 1, "minecraft:hand_equipped": True, "hollow:mallet": {}}
+    elif name.endswith("_door"):
+        c |= {"minecraft:max_stack_size": 8, "hollow:hang": {}}
+    elif name == "signal_lock":
+        c["minecraft:max_stack_size"] = 16
     elif name == "logbook":
         c |= {"minecraft:max_stack_size": 1, "hollow:logbook": {}}
     return {"format_version": FMT, "minecraft:item": {"description": {"identifier": f"hollow:{name}", "menu_category": {"category": cat}}, "components": c}}
@@ -134,6 +142,46 @@ def blocks():
     for i in (1, 2, 3):
         n = f"bench_{i}"
         yield n, block(n, n, 3, blast=12, box=[16, 12, 16], extra={"hollow:bench": {"tier": i}}, traits=FACING, perms=TURN, drop=True, cat="equipment")
+
+
+FIXED = {"minecraft:movable": {"movement_type": "immovable"}}
+
+
+def building():
+    def skin(tex):
+        return {"*": {"texture": tex, "render_method": "opaque"}}
+
+    def cracked(tier):
+        return [{"condition": f"q.block_state('hollow:strain') == {s}", "components": {"minecraft:material_instances": skin(f"hollow_hull_{tier}_{s}")}} for s in range(4)]
+
+    def firm(b):  # only the mallet, rot and charges take hull apart
+        c = b["minecraft:block"]["components"]
+        c["minecraft:destructible_by_explosion"] = False
+        c |= FIXED
+        return b
+
+    for tier, secs in ((1, 4), (2, 9), (3, 15), (4, 22)):
+        b = block(f"hull_{tier}", "x", secs, box=[16, 16, 16], states={"hollow:strain": [0, 1, 2, 3]}, perms=cracked(tier), extra={"hollow:hull": {}}, cat="construction")
+        c = b["minecraft:block"]["components"]
+        c |= {"minecraft:geometry": "minecraft:geometry.full_block", "minecraft:material_instances": skin(f"hollow_hull_{tier}_0"), "minecraft:light_dampening": 15}
+        yield f"hull_{tier}", firm(b)
+    b = block("hull_step", "hull_step", 4, box=[16, 16, 16], states={"hollow:strain": [0, 1, 2, 3]}, traits=FACING, perms=TURN, extra={"hollow:hull": {}}, cat="construction")
+    b["minecraft:block"]["components"]["minecraft:collision_box"] = [{"min": [0, 0, 0], "max": [16, 8, 16]}, {"min": [0, 8, 8], "max": [16, 16, 16]}]
+    yield "hull_step", firm(b)
+    b = block("mooring_post", "mooring_post", 8, box=[14, 16, 14], extra={"hollow:mooring": {}}, cat="construction")
+    yield "mooring_post", firm(b)
+    for kind, secs in (("timber", 6), ("bulkhead", 16)):
+        n, shut, ajar = f"door_{kind}", {"origin": [-8, 0, -2], "size": [16, 16, 4]}, {"origin": [-8, 0, -8], "size": [4, 16, 16]}
+        perms = list(TURN)
+        for up in (False, True):
+            for op in (False, True):
+                g = f"{n}_{'top' if up else 'low'}{'_open' if op else ''}"
+                perms.append({"condition": f"q.block_state('hollow:upper') == {str(up).lower()} && q.block_state('hollow:open') == {str(op).lower()}", "components": {
+                    "minecraft:geometry": f"geometry.hollow.{g}", "minecraft:material_instances": skin(f"hollow_{g}"),
+                    "minecraft:selection_box": ajar if op else shut, "minecraft:collision_box": solid(ajar if op else shut)}})
+        b = block(n, n + "_low", secs, box=[16, 16, 4], states={"hollow:upper": [False, True], "hollow:open": [False, True]}, traits=FACING, perms=perms, extra={"hollow:door": {}})
+        b["minecraft:block"]["description"]["menu_category"] = {"category": "none"}
+        yield n, firm(b)
 
 
 # ---------------------------------------------------------------- the breaker
@@ -212,6 +260,9 @@ def effects():
             "minecraft:particle_motion_dynamic": {"linear_acceleration": [0, -9, 0]}}
     particle("muzzle", [0, 0], "0.16 * (1 - v.particle_age / v.particle_lifetime) + 0.05", 0.07)
     particle("tracer", [0, 8], 0.05, 0.08)
+    glow = {"minecraft:emitter_shape_point": {}}
+    particle("plan", [0, 8], 0.045, 0.32, glow | {"minecraft:particle_appearance_tinting": {"color": [0.55, 1.0, 0.8, 1.0]}})
+    particle("plan_bad", [0, 8], 0.045, 0.32, glow | {"minecraft:particle_appearance_tinting": {"color": [1.0, 0.3, 0.2, 1.0]}})
     particle("chip", [8, 8], 0.09, "math.random(0.25, 0.5)", fall, 5)
 
 
@@ -249,17 +300,23 @@ def main(test=False):
         put(BP / f"items/{name}.json", item(name))
         put(RP / f"textures/items/hollow/{name}.png", ICONS[name])
         items_tex[f"hollow_{name}"] = {"textures": f"textures/items/hollow/{name}"}
-    for name, data in blocks():
+    for name, data in [*blocks(), *building()]:
         put(BP / f"blocks/{name}.json", data)
-        block_sounds[f"hollow:{name}"] = {"sound": {"node_brine": "amethyst_block", "drum": "copper", "drum_tar": "copper", "locker": "metal", "bench_3": "metal"}.get(
+        block_sounds[f"hollow:{name}"] = {"sound": {"node_brine": "amethyst_block", "drum": "copper", "drum_tar": "copper", "locker": "metal", "bench_3": "metal", "hull_2": "stone", "hull_3": "metal", "hull_4": "copper",
+                                                      "door_bulkhead": "metal", "mooring_post": "wood"}.get(
             name, "stone" if name in ("node_shale", "node_bloom") else "wood")}
     geos = []
-    for m in [x for v in NODES.values() for x in v] + list(SINGLE.values()):
+    for m in [x for v in NODES.values() for x in v] + list(SINGLE.values()) + DOORS:
         put(RP / f"textures/blocks/hollow/{m.name}.png", m.atlas)
         terrain[f"hollow_{m.name}"] = {"textures": f"textures/blocks/hollow/{m.name}"}
         geos.append(m.geometry())
-        if m.name.startswith("bench"):
+        if m.name.startswith(("bench", "mooring")):
             put(RP / f"textures/ui/hollow/{m.name}.png", render([m], 2.7, (80, 80), mid=11))
+    for (tier, s), im in HULLS.items():
+        put(RP / f"textures/blocks/hollow/hull_{tier}_{s}.png", im)
+        terrain[f"hollow_hull_{tier}_{s}"] = {"textures": f"textures/blocks/hollow/hull_{tier}_{s}"}
+    for g in GLYPHS:
+        put(RP / f"textures/ui/hollow/build_{g}.png", glyph(g))
     put(RP / "models/blocks/hollow.geo.json", {"format_version": "1.21.0", "minecraft:geometry": geos})
     put(RP / "textures/items/hollow/breaker_egg.png", render([BREAKER], .9, (24, 24)).resize((16, 16), 0))
     items_tex["hollow_breaker_egg"] = {"textures": "textures/items/hollow/breaker_egg"}

@@ -5,7 +5,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { HULL } from "./config.js";
 import { barred, besieged, claimAt, isCrew, sheltered } from "./claims.js";
 import { LEAVES, SOFT, isNatural } from "./scatter.js";
-import { nearest } from "./wreck.js";
+import { landmarkNear } from "./sites.js";
 import { count, every, give, guard, inventoryOf, isCreative, nameOf, t, take } from "./util.js";
 
 export const PIECES = ["floor", "wall", "doorway", "port", "stairs"];
@@ -136,8 +136,7 @@ export function build(player, piece, hit, face) {
   const p = plan(dim, piece, hit, face, facing(player));
   if (p.error) return p.error;
   if (p.blocks.some((b) => barred(player, b))) return "hollow.claim.barred";
-  const w = nearest(hit.location);
-  if (w && w.d < HULL.wreckGap) return "hollow.err.wreck";
+  if (landmarkNear(hit.location, HULL.wreckGap)) return "hollow.err.wreck";
   if (standing(dim, p.blocks)) return "hollow.err.standing";
   const cost = price(1, p.blocks.length);
   if (!affords(player, cost)) return "hollow.err.short";

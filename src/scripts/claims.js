@@ -146,7 +146,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe(guard("placing", (ev) => {
   if (!itemStack || (!BlockTypes.get(itemStack.typeId) && !SPREADS.test(itemStack.typeId))) return;
   const [dx, dy, dz] = STEP[blockFace], { x, y, z } = block.location;
   if (!barred(player, block.location) && !barred(player, { x: x + dx, y: y + dy, z: z + dz })) return;
-  if (/^hollow:(door_|mooring_post|locker|bench)/.test(block.typeId) || block.typeId === "minecraft:chest") return deny(ev, player, block);
+  if (/^hollow:(door_|mooring_post|locker|strongbox|bench)/.test(block.typeId) || block.typeId === "minecraft:chest") return deny(ev, player, block);
   deny(ev, player);
 }));
 

@@ -83,6 +83,17 @@ def locker():
     return m
 
 
+def strongbox():
+    m = Model("strongbox", 78)
+    m.box((-7, 0, -6), (14, 10, 12), "iron:grime")
+    m.box((-7.5, 10, -6.5), (15, 3, 13), "iron:drip")
+    for x in (-6, 3.5):
+        m.box((x, 0, -6.6), (2.5, 13.4, 13.2), "brass:plate")
+    m.box((-2, 5, -7.2), (4, 5, 1.5), "brass", faces={"north": "signal"})
+    m.box((-.5, 6.5, -7.6), (1, 2, 1), "tar")
+    return m
+
+
 def bench(tier):
     m = Model(f"bench_{tier}", 100 + tier, 128)
     top = {1: "wood:plank", 2: "wood:plank", 3: "steel:plate"}[tier]
@@ -240,7 +251,7 @@ NODES = {
 SINGLE = {
     "drum": drum("drum", 31, "verdi", "verdi:plate", "brine"),
     "drum_tar": drum("drum_tar", 32, "tar", "tar:grime", "signal:stripe"),
-    "locker": locker(), "bench_1": bench(1), "bench_2": bench(2), "bench_3": bench(3),
+    "locker": locker(), "strongbox": strongbox(), "bench_1": bench(1), "bench_2": bench(2), "bench_3": bench(3),
 }
 SINGLE["hull_step"] = step()
 SINGLE["mooring_post"] = mooring()

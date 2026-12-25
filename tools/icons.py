@@ -176,6 +176,14 @@ I().rows(2, [(4, 11), (3, 12)], "iron", 3).rows(4, [(4, 11)] * 8, "tar", 3).rows
     .px(6, 7, "tar", 1).px(7, 8, "tar", 1).px(10, 7, "tar", 1).px(9, 8, "tar", 1).rows(0, [(7, 8), (6, 9)], "brass", 4).done("depth_charge")
 
 
+I().rows(3, [(6, 9), (4, 11), (3, 12), (3, 12), (3, 12), (3, 12), (4, 11), (6, 9)], "signal", 3).line(6, 7, 9, 7, "signal", 0).line(7, 5, 7, 9, "signal", 0).px(8, 5, "signal", 1).px(8, 9, "signal", 1) \
+    .line(5, 11, 4, 14, "verdi", 3, 2).line(9, 11, 10, 14, "verdi", 2, 2).done("harbour_seal")
+I().rows(3, [(2, 13)] * 10, "pale", 4).line(2, 6, 5, 8, "verdi", 2).line(5, 8, 8, 6, "verdi", 2).line(8, 6, 13, 9, "verdi", 2).line(4, 11, 9, 10, "bark", 3).px(10, 5, "signal", 3).px(11, 6, "signal", 3).px(11, 4, "signal", 3).px(12, 5, "signal", 3) \
+    .line(6, 3, 6, 12, "pale", 2).line(10, 7, 10, 12, "pale", 2).done("chart")
+I().rows(5, [(4, 11), (3, 12), (2, 13), (2, 13), (3, 12), (4, 11)], "bloom", 4).px(5, 7, "bloom", 1).px(8, 6, "bloom", 1).px(10, 8, "bloom", 1).px(7, 9, "bloom", 1).rows(11, [(5, 10)], "bloom", 1).done("hardtack")
+I().rows(5, [(3, 12), (2, 13), (2, 13), (2, 13), (3, 12)], "rope", 2).line(3, 7, 12, 6, "bark", 2).line(4, 9, 11, 8, "bark", 3).px(5, 5, "brine", 5).px(9, 6, "brine", 5).px(7, 8, "brine", 4).px(11, 7, "brine", 5).rows(10, [(4, 11)], "bark", 1).done("kelp_cake")
+
+
 # --- guns: drawn flat as (from, to, bottom, top, ramp, value) along the barrel, then laid on the diagonal
 def gun(name, parts):
     im, c = Image.new("RGBA", (32, 32)), .7071

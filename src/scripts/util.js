@@ -92,6 +92,44 @@ export function wear(player, amount = 1) {
   slots.setEquipment(EquipmentSlot.Mainhand, item);
 }
 
+const ground = new Map();
+/** Wrecks and landmarks go up side by side; each one marks its ground first. @returns false if it is taken */
+export function reserve(key, x, z, r) {
+  for (const [k, g] of ground) if (k !== key && Math.hypot(g.x - x, g.z - z) < g.r + r) return false;
+  ground.set(key, { x, z, r });
+  return true;
+}
+export const release = (key) => ground.delete(key);
+
+/** The engine now and then stalls on a few chunks while the next area over loads at once. So: watch the
+ *  progress, and give up after 8 s without any. @returns true once all of it is loaded */
+export async function openArea(id, opts) {
+  const areas = world.tickingAreaManager, { dimension: dim, from, to } = opts;
+  if (areas.hasTickingArea(id)) areas.removeTickingArea(id); // left over from a crash
+  let done = false;
+  const missing = () => {
+    let n = 0;
+    for (let x = from.x; x < to.x + 16; x += 16) for (let z = from.z; z < to.z + 16; z += 16) if (!dim.isChunkLoaded({ x: Math.min(x, to.x), y: 64, z: Math.min(z, to.z) })) n++;
+    return n;
+  };
+  const watch = async () => {
+    for (let still = 0, last = Infinity; still < 16 && !done; still++) {
+      await system.waitTicks(10);
+      const n = missing();
+      if (!n) return true;
+      if (n < last) { last = n; still = -1; }
+    }
+    return done;
+  };
+  try { return await Promise.race([areas.createTickingArea(id, opts).then(() => true), watch()]); } finally { done = true; }
+}
+export const closeArea = (id) => { if (world.tickingAreaManager.hasTickingArea(id)) world.tickingAreaManager.removeTickingArea(id); };
+
+/** Runs a generator over many ticks; unlike a bare runJob, a failure reaches the caller. */
+export const work = (job) => new Promise((ok, no) => {
+  system.runJob((function* () { try { ok(yield* job); } catch (e) { no(e); } })());
+});
+
 /** One broken handler must not stop the others. */
 export function guard(label, fn) {
   return (...args) => {

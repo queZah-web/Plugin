@@ -21,6 +21,8 @@ ITEMS = {
     "rigging_mallet": ("Rigging Mallet", "مطرقة البنّاء"), "signal_lock": ("Signal Lock", "قفل الأعلام"),
     "timber_door": ("Timber Door", "باب خشبي"), "bulkhead_door": ("Bulkhead Door", "باب حجرة حديدي"),
     "tar_pot": ("Tar Pot", "جرّة قطران"), "limpet": ("Limpet Charge", "لغم لاصق"), "depth_charge": ("Depth Charge", "شحنة أعماق"),
+    "harbour_seal": ("Harbour Seal", "ختم الميناء"), "chart": ("Seabed Chart", "خريطة القاع"),
+    "hardtack": ("Hardtack", "بسكويت البحّارة"), "kelp_cake": ("Kelp Cake", "قرص عشب البحر"),
     "bandage": ("Salt Dressing", "ضماد ملحي"), "logbook": ("Salvor's Logbook", "دفتر المنقّب"),
 }
 BLOCKS = {
@@ -31,6 +33,8 @@ BLOCKS = {
     "node_shale": ("Shale Outcrop", "نتوء صخري"), "node_bloom": ("Bloom Outcrop", "نتوء حديد"),
     "node_brine": ("Brine Cluster", "تجمّع ملح"), "node_timber": ("Driftwood Heap", "كومة خشب"),
     "drum": ("Washed-up Drum", "برميل جرفه البحر"), "drum_tar": ("Tar Drum", "برميل قطران"),
+    "salt_crust": ("Salt Crust", "قشرة ملحية"), "silt": ("Silt", "طمي"), "kelp_stalk": ("Dry Kelp", "عشب بحر يابس"),
+    "strongbox": ("Harbour Strongbox", "صندوق الميناء"),
     "locker": ("Crew Locker", "خزانة الطاقم"), "bench_1": ("Driftwood Bench", "طاولة خشبية"),
     "bench_2": ("Shipwright's Bench", "طاولة صانع السفن"), "bench_3": ("Drydock Bench", "طاولة الحوض الجاف"),
 }
@@ -55,7 +59,7 @@ TEXT = {
     "hollow.err.onfloor": ("Aim at the top of a hull floor.", "صوّب على سطح أرضية مبنية."), "hollow.err.inside": ("Aim at the middle of the room.", "صوّب على وسط الغرفة."),
     "hollow.err.blocked": ("Something is in the way.", "يوجد عائق."), "hollow.err.already": ("Already built.", "مبنية مسبقاً."),
     "hollow.err.unloaded": ("Too far away to tell.", "المكان بعيد جداً."), "hollow.err.overworld": ("Only on the seabed.", "في العالم الرئيسي فقط."),
-    "hollow.err.wreck": ("Too close to a wreck.", "قريب جداً من حطام."), "hollow.err.standing": ("Someone is standing there.", "هناك من يقف في المكان."),
+    "hollow.err.wreck": ("Too close to a landmark.", "قريب جداً من موقع عام."), "hollow.err.standing": ("Someone is standing there.", "هناك من يقف في المكان."),
     "hollow.err.nothull": ("Aim at hull.", "صوّب على جزء مبني."), "hollow.err.top": ("It doesn't get better than this.", "وصلت لأعلى مستوى."),
     "hollow.err.sound": ("Nothing to repair.", "لا شيء يحتاج إصلاحاً."), "hollow.err.notcrew": ("Only the crew of a mooring post can do that.", "هذا لطاقم عمود الإرساء فقط."),
     "hollow.err.doorspace": ("A door needs two clear blocks on solid ground.", "الباب يحتاج مكعبين فارغين فوق أرض صلبة."), "hollow.err.locked": ("It already has a lock.", "عليه قفل مسبقاً."),
@@ -71,6 +75,15 @@ TEXT = {
     "hollow.lock.wrong": ("Wrong flags.", "أعلام خاطئة."), "hollow.lock.change": ("Change the flags", "غيّر الأعلام"), "hollow.lock.remove": ("Take the lock off", "أزل القفل"),
     "hollow.flag.anchor": ("Anchor", "مرساة"), "hollow.flag.gull": ("Gull", "نورس"), "hollow.flag.wave": ("Wave", "موجة"),
     "hollow.flag.sun": ("Sun", "شمس"), "hollow.flag.bell": ("Bell", "جرس"), "hollow.flag.star": ("Star", "نجمة"),
+    "entity.hollow:deckhand.name": ("Brined Deckhand", "بحّار مملّح"), "entity.hollow:gunner.name": ("Brined Gunner", "رامٍ مملّح"),
+    "entity.hollow:bosun.name": ("The Bosun", "رئيس البحّارة"), "entity.hollow:slug.name": ("Slug", "رصاصة"),
+    "hollow.site.lighthouse": ("Stranded Light", "المنارة المهجورة"), "hollow.site.drydock": ("Drydock", "الحوض الجاف"),
+    "hollow.site.brineworks": ("Brine Works", "مصنع الملح"), "hollow.site.wreck": ("Wreck", "حطام سفينة"),
+    "hollow.wind.n": ("North", "شمال"), "hollow.wind.ne": ("North-east", "شمال شرق"), "hollow.wind.e": ("East", "شرق"), "hollow.wind.se": ("South-east", "جنوب شرق"),
+    "hollow.wind.s": ("South", "جنوب"), "hollow.wind.sw": ("South-west", "جنوب غرب"), "hollow.wind.w": ("West", "غرب"), "hollow.wind.nw": ("North-west", "شمال غرب"),
+    "hollow.chart.empty": ("Nothing charted nearby. Walk on.", "لا شيء قريب على الخريطة. واصل المشي."), "hollow.chart.edge": ("Storm in %s m", "العاصفة بعد %s م"),
+    "hollow.fumes": ("Fumes", "أبخرة"), "hollow.err.seal": ("§cIt takes a harbour seal.", "§cيحتاج ختم الميناء."),
+    "hollow.err.site": ("§cThis place is built to last.", "§cهذا المكان لا يُهدم ولا يُبنى فيه."),
     "hollow.cat.charges": ("Charges", "متفجرات"),
     "entity.hollow:limpet.name": ("Limpet Charge", "لغم لاصق"), "entity.hollow:depth_charge.name": ("Depth Charge", "شحنة أعماق"), "entity.hollow:tar_pot.name": ("Tar Pot", "جرّة قطران"),
     "hollow.raid.alarm": ("Your mooring at %s is under attack!", "عمود الإرساء عند %s يتعرض لهجوم!"),
@@ -106,15 +119,17 @@ TEXT = {
     "hollow.cmd.edge": ("Show or set the map size", "عرض أو تغيير حجم الخريطة"),
     "hollow.cmd.wreck": ("Nearest wreck", "أقرب حطام"),
     "hollow.guide": (
-        "§6Gathering§r\\nHit outcrops and driftwood heaps. A steady rhythm pays more. Logs come down as timber; sneak to keep them whole. Tear up grass for fibre.\\n\\n"
+        "§6Gathering§r\\nHit outcrops and driftwood heaps. A steady rhythm pays more. Logs come down as timber; sneak to keep them whole. Cut dry kelp for fibre and timber.\\n\\n"
         "§6Salvage§r\\nBreak drums, open lockers. Brass scrap only comes from salvage.\\n\\n"
+        "§6Landmarks§r\\nMake a seabed chart to see what is near. The brined crew guards lighthouses, drydocks and brine works. The Bosun carries a harbour seal, and a seal opens a strongbox. Fumes at the brine works build up: wear diver's gear, or stand in water to wash them off.\\n\\n"
         "§6Hull breaker§r\\nFound inside wrecks. Fill the top row, hit the machine to start it, take the pieces from the lower rows.\\n\\n"
         "§6Plans§r\\nSome things must be studied first: find one, bring brass to a bench.\\n\\n"
         "§6Building§r\\nUse the rigging mallet to pick a piece, then aim: the outline shows where it goes. Start with a floor. Place a mooring post and keep it paid, or strangers and rot get in. Use a signal lock on a door to set its flags.\\n\\n"
         "§6Raiding§r\\nTar pots burn timber. A limpet charge sticks to walls and doors; a depth charge opens up iron. Knock a ticking charge a few times to pry it off, but never shoot it. The post rings when it is hit and keeps a log. A base whose crew is away takes less damage.\\n\\n"
         "§6Guns§r\\nHold use to fire, hit to reload, sneak to steady your aim. Fast walking and long bursts throw shots wide. Drums can be shot open.",
-        "§6التجميع§r\\nاضرب الصخور وأكوام الخشب. الضرب بإيقاع ثابت يعطي أكثر. الأشجار تعطي خشباً، وانحنِ إذا أردت الجذع كاملاً. اقطع العشب للألياف.\\n\\n"
+        "§6التجميع§r\\nاضرب الصخور وأكوام الخشب. الضرب بإيقاع ثابت يعطي أكثر. الأشجار تعطي خشباً، وانحنِ إذا أردت الجذع كاملاً. اقطع عشب البحر اليابس للألياف والخشب.\\n\\n"
         "§6الخردة§r\\nاكسر البراميل وافتح الخزائن. النحاس لا يأتي إلا من الخردة.\\n\\n"
+        "§6المواقع§r\\nاصنع خريطة القاع لتعرف ما حولك. البحّارة المملّحون يحرسون المنارات والأحواض ومصانع الملح. رئيسهم يحمل ختم الميناء، والختم يفتح الصندوق. أبخرة مصنع الملح تتراكم عليك: البس طقم الغوّاص أو قف في الماء لتزول.\\n\\n"
         "§6كسّارة الحطام§r\\nتجدها داخل السفن. ضع الأغراض في الصف الأول، واضرب الآلة لتشغيلها، وخذ الناتج من الصفوف السفلية.\\n\\n"
         "§6المخططات§r\\nبعض الأشياء تحتاج دراسة أولاً: اعثر على قطعة وأحضر النحاس إلى الطاولة.\\n\\n"
         "§6البناء§r\\nاستخدم المطرقة لاختيار قطعة ثم صوّب، والإطار يوضح مكانها. ابدأ بأرضية. ضع عمود إرساء وادفع تكلفته، وإلا دخل الغرباء وتآكل البناء. استخدم قفل الأعلام على الباب لضبط شيفرته.\\n\\n"

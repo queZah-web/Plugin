@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # usage: tests/run.sh <bedrock-server-dir> [seed] [--release]
-# SUITE=core|world|arms|base|raid picks the test file, PORT lets several servers run side by side.
+# SUITE=core|world|arms|base|raid|sites|crew picks the test file, PORT lets several servers run side by side.
 # Boots a throwaway world. Default: gameplay tests. --release: only checks that the shipped packs load clean.
 set -euo pipefail
 S=$(realpath "$1"); SEED=${2:-7}; MODE=${3:-}
@@ -38,5 +38,5 @@ if mode != "--release":  # simulated players need the Beta APIs experiment
         body = body[:3] + name + flags + b"\x00" + body[3:]
     f.write_bytes(b[:4] + struct.pack("<I", len(body)) + body)
 P
-if [ "$MODE" = --release ]; then boot 12 "never-matches"; else boot 110 "T\] DONE"; fi
+if [ "$MODE" = --release ]; then boot 12 "never-matches"; else boot 150 "T\] DONE"; fi
 grep -E "\[T\]|ERROR|WARN|Pack Stack|Version" "$S/out.log" | grep -v "\[MAP\]\|\[IDS\]" | sed -E 's/^\[[^ ]+ [^ ]+ //' | sort -u || true

@@ -3,6 +3,7 @@ import { system, world } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
 import { CLAIM } from "./config.js";
 import { barred, dropPost, dues, found, isCrew, paid, pay, postAt, refusal, reweigh, store, survey } from "./claims.js";
+import { landmarkNear } from "./sites.js";
 import { NODES } from "./data.js";
 import { guard, isCreative, nameOf, now, t } from "./util.js";
 
@@ -71,7 +72,7 @@ export const blockComponents = {
     beforeOnPlayerPlace: guard("moor", (ev) => {
       const { player, block } = ev;
       if (!player) return;
-      const at = block.location, no = refusal(player, at);
+      const at = block.location, no = refusal(player, at) ?? (landmarkNear(at, CLAIM.radius + 24) ? "hollow.err.wreck" : undefined);
       if (no) { ev.cancel = true; system.run(() => fail(player, no)); return; }
       system.run(guard("found", () => {
         if (player.dimension.getBlock(at)?.typeId !== "hollow:mooring_post") return;

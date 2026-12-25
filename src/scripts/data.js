@@ -12,6 +12,8 @@ export const RECIPES = [
   { id: "flash", amount: 4, cat: "ammo", tier: 0, secs: 5, need: { [H("brine")]: 3, [H("tar")]: 1 } },
   { id: "rigging_mallet", cat: "building", tier: 0, secs: 6, need: { [H("timber")]: 20 } },
   { id: "timber_door", cat: "building", tier: 0, secs: 8, need: { [H("timber")]: 30, [H("fibre")]: 4 } },
+  { id: "kelp_cake", cat: "supplies", tier: 0, secs: 4, need: { [H("fibre")]: 8, [H("brine")]: 2 } },
+  { id: "chart", cat: "supplies", tier: 0, secs: 5, need: { [H("fibre")]: 6, [H("tar")]: 1 } },
   { id: "mooring_post", cat: "building", tier: 0, secs: 15, need: { [H("timber")]: 60, [H("shale")]: 20 } },
   { id: "bench_1", cat: "stations", tier: 0, secs: 20, need: { [H("timber")]: 70, [H("shale")]: 30, [H("brass")]: 10 } },
 
@@ -66,7 +68,8 @@ export const SALVAGE = {
   [H("plate")]: { [H("brass")]: 3, [H("bar")]: 3 },
   [H("tarcloth")]: { [H("fibre")]: 4 },
   [H("lockwork")]: { [H("brass")]: 14, [H("bar")]: 3 },
-  [H("rivet")]: {}, [H("scrapshot")]: {}, [H("long_bolt")]: {}, [H("flash")]: {}, [H("tar_pot")]: {}, [H("limpet")]: {}, [H("depth_charge")]: {}, // powder does not go in the breaker
+  [H("harbour_seal")]: { [H("brass")]: 10 },
+  [H("hardtack")]: {}, [H("kelp_cake")]: {}, [H("chart")]: {}, [H("rivet")]: {}, [H("scrapshot")]: {}, [H("long_bolt")]: {}, [H("flash")]: {}, [H("tar_pot")]: {}, [H("limpet")]: {}, [H("depth_charge")]: {}, // powder does not go in the breaker
 };
 for (const r of RECIPES) {
   if (SALVAGE[r.out] || !r.out.startsWith("hollow:")) continue;
@@ -77,7 +80,7 @@ for (const r of RECIPES) {
 export const LOOT = {
   drum: {
     always: [["brass", 3, 6]], rolls: [1, 2],
-    pool: [["pipe", 1, 1, 14], ["sprocket", 1, 1, 9], ["spring", 1, 1, 6], ["plate", 1, 2, 12], ["tarcloth", 2, 4, 16], ["fibre", 6, 14, 14], ["bar", 1, 3, 12], ["rivet", 4, 10, 8], ["lockwork", 1, 1, 2]],
+    pool: [["pipe", 1, 1, 14], ["sprocket", 1, 1, 9], ["spring", 1, 1, 6], ["plate", 1, 2, 12], ["hardtack", 1, 2, 12], ["tarcloth", 2, 4, 16], ["fibre", 6, 14, 14], ["bar", 1, 3, 12], ["rivet", 4, 10, 8], ["lockwork", 1, 1, 2]],
   },
   drum_tar: {
     always: [["tar", 3, 7], ["brass", 1, 3]], rolls: [0, 1],
@@ -85,13 +88,23 @@ export const LOOT = {
   },
   locker: {
     always: [["brass", 12, 24]], rolls: [2, 4],
-    pool: [["sprocket", 1, 3, 16], ["spring", 1, 2, 12], ["pipe", 1, 3, 14], ["plate", 2, 4, 14], ["bandage", 1, 3, 12], ["bar", 4, 9, 12],
+    pool: [["sprocket", 1, 3, 16], ["spring", 1, 2, 12], ["pipe", 1, 3, 14], ["plate", 2, 4, 14], ["bandage", 1, 3, 12], ["hardtack", 2, 4, 12], ["bar", 4, 9, 12],
       ["iron_hatchet", 1, 1, 6], ["iron_pick", 1, 1, 6], ["steel_hatchet", 1, 1, 1], ["steel_pick", 1, 1, 1],
       ["lockwork", 1, 1, 10], ["rivet", 12, 24, 12], ["scrapshot", 4, 10, 8], ["long_bolt", 6, 14, 5],
       ["rivet_pistol", 1, 1, 5], ["deck_sweeper", 1, 1, 4], ["winch_gun", 1, 1, 2], ["lineman_rifle", 1, 1, 1],
       ["tar_pot", 1, 3, 6], ["limpet", 1, 1, 2], ["spyglass_sight", 1, 1, 3], ["deep_drum", 1, 1, 3], ["diver_helm", 1, 1, 2], ["diver_plate", 1, 1, 1]],
   },
 };
+
+LOOT.strongbox = {
+  always: [["brass", 45, 80], ["lockwork", 1, 2]], rolls: [4, 5],
+  pool: [["winch_gun", 1, 1, 9], ["lineman_rifle", 1, 1, 8], ["gale_carbine", 1, 1, 4], ["long_bolt", 18, 36, 12], ["limpet", 1, 2, 10], ["depth_charge", 1, 1, 2],
+    ["diver_helm", 1, 1, 7], ["diver_plate", 1, 1, 6], ["diver_greaves", 1, 1, 6], ["spring", 2, 5, 10], ["plate", 4, 8, 10], ["spyglass_sight", 1, 1, 6], ["deep_drum", 1, 1, 6], ["steel_pick", 1, 1, 4]],
+};
+/** What the crew carries. */
+LOOT.deckhand = { always: [["brass", 1, 4]], rolls: [1, 1], pool: [["fibre", 2, 6, 10], ["hardtack", 1, 2, 12], ["tarcloth", 1, 2, 10], ["bandage", 1, 1, 6], ["gaff", 1, 1, 2]] };
+LOOT.gunner = { always: [["rivet", 4, 10], ["brass", 2, 5]], rolls: [0, 1], pool: [["rivet_pistol", 1, 1, 3], ["lockwork", 1, 1, 3], ["bandage", 1, 1, 6], ["tar_pot", 1, 1, 4]] };
+LOOT.bosun = { always: [["harbour_seal", 1, 1], ["brass", 15, 30]], rolls: [2, 3], pool: [["long_bolt", 6, 14, 8], ["plate", 1, 3, 10], ["spring", 1, 2, 8], ["diver_boots", 1, 1, 4], ["limpet", 1, 1, 3]] };
 
 export function rollLoot(name) {
   const { always, rolls, pool } = LOOT[name];

@@ -4,7 +4,7 @@ from icons import ICONS
 from kit import render
 from models import BREAKER, NODES, SINGLE
 ms = [m for v in NODES.values() for m in (v[0], v[2])] + list(SINGLE.values()) + [BREAKER]
-sheet = Image.new("RGBA", (1200, 1550), "#6d7466")
+sheet = Image.new("RGBA", (1200, 1880), "#6d7466")
 for i, m in enumerate(ms):
     t = render([m], 7)
     sheet.paste(t, (i % 6 * 200, i // 6 * 210), t)
@@ -25,4 +25,15 @@ for t in range(1, 5):
     for i in range(6):
         wall.paste(HULLS[t, 3 if i == 4 else 0], (i % 3 * 16, i // 3 * 16))
     sheet.paste(wall.resize((240, 160), 0), (10 + (t - 1) * 295, 1370))
+from crew import CREW
+from seabed import GROUND
+for i, m in enumerate(CREW):
+    t = render([m], 7, (230, 300), mid=15)
+    sheet.paste(t, (10 + i * 230, 1560), t)
+for i, im in enumerate(GROUND.values()):
+    t = Image.new("RGBA", (32, 32))
+    for k in range(4):
+        t.paste(im, (k % 2 * 16, k // 2 * 16))
+    t = t.resize((150, 150), 0)
+    sheet.paste(t, (710 + i * 160, 1640), t)
 sheet.save(sys.argv[1])

@@ -1,10 +1,12 @@
 // Stranded hulls. Each one is grown from a seed, so no two are broken in the same places.
 import { world, system, BlockPermutation } from "@minecraft/server";
 import { WRECK } from "./config.js";
-import { every, guard, load, mapSeed, now, overworld, rng, save } from "./util.js";
+import { every, guard, load, mapSeed, now, overworld, rng, save, release, reserve, work, openArea, closeArea } from "./util.js";
 import { mapCentre, mapHalf } from "./edge.js";
 import { claimAt } from "./claims.js";
 import { groundAt, LEAVES } from "./scatter.js";
+import { hullPlan } from "./plans.js";
+import { siteNear } from "./sites.js";
 
 const HULL = 16; // half length
 const skey = (gx, gz) => `hollow:w:${gx}:${gz}`;
@@ -34,62 +36,6 @@ function survey(dim, c, alongX) {
   }
   ys.sort((a, b) => a - b);
   return ys[ys.length - 1] - ys[0] <= 7 ? ys[Math.floor(ys.length / 2)] : undefined;
-}
-
-/** Yields [l, h, w, block] in ship space: l bow to stern, h up, w to port. */
-export function* hullPlan(r) {
-  const patch = Array.from({ length: 60 }, () => r());
-  const skin = (l, h, s) => {
-    const n = patch[(((l + 20) >> 2) * 5 + (h >> 1) * 3 + (s > 0 ? 17 : 0)) % 60] * 0.7 + r() * 0.3;
-    if (n < 0.13 && h > 1) return undefined;
-    if (n < 0.36) return "waxed_weathered_copper";
-    if (n < 0.58) return "waxed_oxidized_copper";
-    if (n < 0.68) return "waxed_exposed_copper";
-    return n < 0.84 ? "brown_terracotta" : "polished_deepslate";
-  };
-  const half = (l, h) => {
-    const taper = l < 0 ? 1 - (-l / 17) ** 2.2 : 1 - (l / 19) ** 5;
-    return Math.round(5.4 * Math.max(0, taper) * Math.min(1, 0.55 + h * 0.16));
-  };
-  const top = (l) => (l < -11 ? 8 : l < -8 ? 7 : 6);
-  // clear, floor and skin
-  for (let l = -HULL; l <= HULL; l++) {
-    for (let h = 0; h <= top(l) + 6; h++) {
-      const b = half(l, Math.min(h, 6));
-      for (let w = -b; w <= b; w++) {
-        const shell = h <= top(l) && (Math.abs(w) === b || Math.abs(w) > half(l, h - 1) || l === HULL);
-        if (h === 0) yield [l, h, w, r() < 0.25 ? "gravel" : r() < 0.4 ? "polished_deepslate" : "spruce_planks"];
-        else if (!shell) yield [l, h, w, "air"];
-        else if (l % 5 === 0) yield [l, h, w, "dark_oak_wood"];
-        else yield [l, h, w, skin(l, h, w) ?? "air"];
-      }
-    }
-  }
-  // the gash you walk in through, and one opposite
-  const gash = r() < 0.5 ? 1 : -1;
-  for (const [at, side] of [[1, gash], [7, -gash]]) for (let l = at; l < at + 3; l++) for (let h = 1; h <= 3; h++) for (let w = 3; w <= 6; w++) {
-    if (h < 3 || l !== at) yield [l, h, w * side, "air"];
-  }
-  // what is left of the deck
-  for (let l = -12; l <= 14; l++) for (let w = -half(l, 6) + 1; w < half(l, 6); w++) {
-    const hold = l > -3 && l < 5 && Math.abs(w) < 3;
-    if (!hold && r() > 0.16) yield [l, 5, w, r() < 0.8 ? "spruce_planks" : "dark_oak_planks"];
-  }
-  // ladder well up to the deck
-  for (let h = 1; h <= 5; h++) yield [9, h, 0, "dark_oak_wood"];
-  for (let h = 1; h <= 5; h++) yield [8, h, 0, "ladder"];
-  // wheelhouse
-  for (let l = 9; l <= 14; l++) for (let w = -3; w <= 3; w++) for (let h = 6; h <= 9; h++) {
-    const wall = l === 9 || l === 14 || Math.abs(w) === 3;
-    if (h === 9) { if (r() > 0.2) yield [l, h, w, "waxed_weathered_cut_copper"]; }
-    else if (!wall || (l === 9 && Math.abs(w) < 2 && h < 8)) yield [l, h, w, "air"];
-    else if (h === 7 && (l + w) % 2 === 0) yield [l, h, w, r() < 0.5 ? "iron_bars" : "air"];
-    else yield [l, h, w, r() < 0.7 ? "waxed_exposed_cut_copper" : "waxed_weathered_cut_copper"];
-  }
-  // snapped mast, lying off the port side
-  for (let h = 6; h <= 10; h++) yield [-6, h, 0, "dark_oak_log"];
-  for (let i = 0; i < 7; i++) yield [-6 + (i >> 2), 1, gash * (7 + i), "dark_oak_wood"];
-  for (let i = 0; i < 9; i++) yield [Math.floor(r() * 28) - 14, 1, (r() < 0.5 ? -1 : 1) * (7 + Math.floor(r() * 3)), r() < 0.5 ? "waxed_weathered_copper" : "cobbled_deepslate"];
 }
 
 /** Loot spots in ship space. */
@@ -157,27 +103,28 @@ export function site(gx, gz) {
 
 async function settle(gx, gz) {
   const k = skey(gx, gz), dim = overworld(), areas = world.tickingAreaManager;
-  if (busy.has(k)) return;
+  if (busy.has(k) || busy.size >= 3) return; // leave room for the landmarks
   busy.add(k);
   const finish = (s) => { sites.set(k, s); save(world, k, s); };
   try {
+    let stalled = false;
     for (const [i, c] of candidates(gx, gz).entries()) {
       const area = `${k}:${i}`;
       const opts = { dimension: dim, from: { x: c.x - 20, y: 0, z: c.z - 20 }, to: { x: c.x + 20, y: 0, z: c.z + 20 } };
       if (!areas.hasCapacity(opts)) return;
-      if (areas.hasTickingArea(area)) areas.removeTickingArea(area); // left over from a crash
-      await areas.createTickingArea(area, opts);
       try {
+        if (!(await openArea(area, opts))) { stalled = true; continue; }
         if (claimAt({ x: c.x, y: 64, z: c.z }, 60)) continue;
+        if (siteNear(c, 60)) continue;
         const ax = rng(c.x, c.z)() < 0.5;
         const y = survey(dim, c, ax);
-        if (y === undefined) continue;
-        await new Promise((resolve) => system.runJob(raise(dim, { x: c.x, y, z: c.z, ax }, (s) => { finish(s); resolve(); })));
+        if (y === undefined || siteNear(c, 60) || !reserve(k, c.x, c.z, 24)) continue;
+        await work(raise(dim, { x: c.x, y, z: c.z, ax }, finish));
         return;
-      } finally { areas.removeTickingArea(area); }
+      } finally { closeArea(area); }
     }
-    finish({ none: true }); // open water or cliffs: this square stays empty
-  } finally { busy.delete(k); }
+    if (!stalled) finish({ none: true }); // open water or cliffs: this square stays empty
+  } finally { busy.delete(k); release(k); }
 }
 
 const gridOf = (at) => {

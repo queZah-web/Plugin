@@ -74,3 +74,20 @@ export const RAID = {
   },
   fire: { seconds: 7, radius: 2, power: 0.5 },
 };
+
+export const SITE = {
+  grid: 512,
+  tries: 7,
+  slope: 9,          // ground this level is taken at once
+  steep: 20,         // otherwise the best of the tries, up to this
+  buildAt: 40,
+  tendAt: 90,
+  leash: 26,
+  respawn: { locker: 25 * 60, strongbox: 45 * 60, drum: 9 * 60, drum_tar: 9 * 60, guard: 15 * 60 },
+};
+
+export const FUMES = {
+  gain: 4, fade: 3, rinse: 12, hurtAt: 60, // per second, out of 100
+  diver: [0.5, 0.2, 0.15, 0.1],
+  oilskin: [0.15, 0.12, 0.1, 0.08],
+};

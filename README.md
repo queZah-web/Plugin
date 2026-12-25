@@ -5,6 +5,14 @@ Uses stable script APIs only, so no experiments need to be switched on.
 
 **Install:** open `dist/Hollowtide.mcaddon`, then enable the behavior and resource packs on a new world.
 
+## In 0.5
+- The seabed: the ocean is drained and four biomes replace the vanilla land - salt flats, dry kelp stands, dead reefs and the drained deep. Needs a **new world**; no experiments
+- Three landmarks, one of each around spawn: the Stranded Light (climb it), the Drydock and the Brine Works. They are raised once and restocked; nobody can dig, build or claim there
+- The brined crew: deckhands, gunners and the Bosun, who carries the harbour seal that opens a strongbox
+- Fumes at the Brine Works build up; diver's gear keeps out 95%, water rinses them off
+- Seabed chart: direction and distance to what is near
+- Hardtack and kelp cakes, since nothing grows out here
+
 ## In 0.4
 - Tar pots burn timber, limpet charges stick to walls and doors, depth charges open iron
 - A ticking charge can be knocked loose, or set off early with a bullet
@@ -14,7 +22,7 @@ Uses stable script APIs only, so no experiments need to be switched on.
 
 | Limpets to break the block they sit on | Timber | Shale | Iron | Armoured |
 |---|---|---|---|---|
-| crew online | 1 | 2 | 4 | 4 to 8 |
+| crew online | 1 | 2 | 4 | about 8 |
 
 ## In 0.3
 - Rigging mallet: floors, walls, doorways, firing ports and stairs that snap to a lattice, with an outline of what you are about to build
@@ -49,11 +57,11 @@ Hold use to fire, hit to reload, sneak to steady the aim (and look through a Spy
 2. **Firearms, ammunition, armour, fittings** - done
 3. **Building pieces with upgrade tiers, locks, a mooring post with upkeep, doors** - done
 4. **Breaching charges and raiding** - done
-5. Bigger landmarks, guards, radiation-like hazard zones, the custom seabed map
+5. **Landmarks, guards, fumes and the seabed map** - done
 6. Cold, thirst, power, traders and timed events
 
 ## Working on it
 `python3 tools/build.py` (needs Pillow) writes the packs to `build/` and the add-on to `dist/`.
 Balance lives in `src/scripts/config.js` and `src/scripts/data.js`, text in `tools/lang.py`, art in `tools/models.py`, `tools/icons.py` and `tools/armour.py`, sounds in `tools/sounds.py` (needs ffmpeg, output is kept in `assets/sounds`).
 
-`tests/run.sh <bedrock-server-dir> [seed]` plays through the systems with a simulated player on a real dedicated server; pick a part with `SUITE=core|world|arms|base|raid`; add `--release` to check that the shipped packs load clean.
+`tests/run.sh <bedrock-server-dir> [seed]` plays through the systems with a simulated player on a real dedicated server; pick a part with `SUITE=core|world|arms|base|raid|sites|crew`; add `--release` to check that the shipped packs load clean.

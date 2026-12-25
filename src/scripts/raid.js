@@ -5,7 +5,7 @@ import { abandon, alarm, claimAt, crewOnline, paid } from "./claims.js";
 import { isDoor, foot, unhang } from "./doors.js";
 import { strain, tierOf } from "./hull.js";
 import { emptied, isNatural } from "./scatter.js";
-import { nearest } from "./wreck.js";
+import { landmarkNear } from "./sites.js";
 import { every, guard, inventoryOf, isCreative, load, now, save, t, take, give } from "./util.js";
 
 const FAMILY = "hollow_charge";
@@ -95,7 +95,8 @@ export function blast(dim, centre, spec, by) {
   for (const b of grid.values()) {
     const c = b.center(), d = Math.hypot(c.x - centre.x, c.y - centre.y, c.z - centre.z);
     if (d > spec.radius) continue;
-    const fall = d <= 1 ? 1 : 1 - 0.75 * ((d - 1) / Math.max(0.01, spec.radius - 1));
+    // the four blocks next to the charge take it in full, so a breach is always big enough to climb through
+    const fall = d <= 1.2 ? 1 : 1 - 0.75 * ((d - 1.2) / Math.max(0.01, spec.radius - 1.2));
     hits.push([b, spec.power * fall * exposure(b) * shield]);
   }
   const reach = spec.radius * 1.8, struck = [];
@@ -134,8 +135,7 @@ export function setCharge(player, kind, block, face) {
   if (dim.id !== "minecraft:overworld") return "hollow.err.overworld";
   if (hollow(block)) return "hollow.err.nowall";
   if (kind === "depth_charge" && face !== "Up") return "hollow.err.flat";
-  const w = nearest(block.location);
-  if (w && w.d < RAID.wreckGap) return "hollow.err.wreck";
+  if (landmarkNear(block.location, RAID.wreckGap)) return "hollow.err.wreck";
   const [x, y, z] = OUT[face], c = block.center();
   // the model is centred 0.3 above the entity's feet
   const at = kind === "limpet" ? { x: c.x + x * 0.55, y: c.y + y * 0.55 - (y === 1 ? 0.05 : 0.3), z: c.z + z * 0.55 } : { x: c.x, y: block.y + 1, z: c.z };

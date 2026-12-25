@@ -13,12 +13,14 @@ from hulls import GLYPHS, HULLS, glyph
 from icons import ICONS
 from kit import render
 from lang import BLOCKS, ITEMS, TEXT
+from crew import CREW
+from seabed import BIOMES, GROUND, biome, client, features, fog
 from models import BREAKER, CHARGES, DOORS, NODES, SINGLE
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(os.environ.get("HOLLOW_OUT", ROOT / "build"))
 BP, RP = OUT / "Hollowtide_BP", OUT / "Hollowtide_RP"
-VERSION, ENGINE, FMT = [0, 4, 0], [1, 26, 70], "1.26.70"
+VERSION, ENGINE, FMT = [0, 5, 0], [1, 26, 70], "1.26.70"
 NS = uuid.UUID("6f0b1d6e-4c0f-4c53-9f3a-7a4a1f1d6c21")
 
 
@@ -94,6 +96,13 @@ def item(name):
               "minecraft:cooldown": {"category": "tar_pot", "duration": 1.0}}
     elif name.endswith("_door"):
         c |= {"minecraft:max_stack_size": 8, "hollow:hang": {}}
+    elif name == "chart":
+        c |= {"minecraft:max_stack_size": 1, "hollow:chart": {}}
+    elif name == "harbour_seal":
+        c["minecraft:max_stack_size"] = 16
+    elif name in ("hardtack", "kelp_cake"):
+        c |= {"minecraft:max_stack_size": 16, "minecraft:use_modifiers": {"use_duration": 1.6, "movement_modifier": 0.4}, "minecraft:use_animation": "eat",
+              "minecraft:food": {"nutrition": 6 if name == "hardtack" else 4, "saturation_modifier": .7 if name == "hardtack" else .4}}
     elif name == "signal_lock":
         c["minecraft:max_stack_size"] = 16
     elif name == "logbook":
@@ -147,6 +156,20 @@ def blocks():
     for name in ("drum", "drum_tar"):
         yield name, block(name, name, 1.2, box=[12, 15, 12], extra={"hollow:slot": {}, "hollow:spill": {"table": name}})
     yield "locker", block("locker", "locker", 6, blast=20, box=[16, 13, 11], extra={"hollow:locker": {}}, traits=FACING, perms=TURN)
+    box = block("strongbox", "strongbox", 6, box=[15, 13, 13], extra={"hollow:locker": {"seal": True}}, traits=FACING, perms=TURN)
+    box["minecraft:block"]["components"] |= {"minecraft:destructible_by_mining": False, "minecraft:destructible_by_explosion": False, **FIXED}
+    yield "strongbox", box
+    for name, secs in (("salt_crust", .9), ("silt", .6), ("kelp_stalk", .15)):
+        b = block(name, name, secs, box=[16, 16, 16], drop=name != "kelp_stalk", blast=1)
+        c = b["minecraft:block"]["components"]
+        c["minecraft:material_instances"] = {"*": {"texture": f"hollow_{name}", "render_method": "opaque"}}
+        c["minecraft:geometry"] = "minecraft:geometry.full_block"
+        c.pop("minecraft:light_dampening")
+        if name == "kelp_stalk":
+            c |= {"minecraft:geometry": "minecraft:geometry.cross", "minecraft:collision_box": False, "minecraft:light_dampening": 0,
+                  "minecraft:material_instances": {"*": {"texture": "hollow_kelp_stalk", "render_method": "alpha_test", "face_dimming": False, "ambient_occlusion": 0.0}},
+                  "minecraft:selection_box": {"origin": [-4, 0, -4], "size": [8, 16, 8]}}
+        yield name, b
     for i in (1, 2, 3):
         n = f"bench_{i}"
         yield n, block(n, n, 3, blast=12, box=[16, 12, 16], extra={"hollow:bench": {"tier": i}}, traits=FACING, perms=TURN, drop=True, cat="equipment")
@@ -258,6 +281,67 @@ def charges():
         put(RP / f"models/entity/{m.name}.geo.json", {"format_version": "1.21.0", "minecraft:geometry": [m.geometry()]})
 
 
+def crew():
+    foe = {"filters": {"all_of": [{"test": "is_family", "subject": "other", "value": "player"}]}, "max_dist": 32}
+    kit = {  # health, speed, sight
+        "deckhand": (34, .27, 20, {"minecraft:attack": {"damage": 6}, "minecraft:behavior.melee_attack": {"priority": 3, "speed_multiplier": 1.15, "track_target": True}}),
+        "gunner": (28, .24, 30, {"minecraft:shooter": {"def": "hollow:slug"}, "minecraft:attack": {"damage": 3},
+                                 "minecraft:behavior.ranged_attack": {"priority": 3, "attack_interval_min": 1.1, "attack_interval_max": 2.2, "attack_radius": 24, "speed_multiplier": 1.0}}),
+        "bosun": (140, .23, 26, {"minecraft:attack": {"damage": 11}, "minecraft:shooter": {"def": "hollow:tar_pot"}, "minecraft:fire_immune": {}, "minecraft:scale": {"value": 1.22},
+                                 "minecraft:knockback_resistance": {"value": .8},
+                                 "minecraft:behavior.ranged_attack": {"priority": 3, "attack_interval_min": 5, "attack_interval_max": 8, "attack_radius": 16, "attack_radius_min": 7, "speed_multiplier": 1.0},
+                                 "minecraft:behavior.melee_attack": {"priority": 4, "speed_multiplier": 1.2, "track_target": True}}),
+    }
+    legs = "math.cos(q.modified_distance_moved * 40) * 38 * math.min(1, q.modified_move_speed * 2)"
+    swing = "(v.attack_time > 0 ? -math.sin(v.attack_time * 180) * 95 : 0)"
+    look = {"head": {"rotation": ["q.target_x_rotation", "q.target_y_rotation", 0]}}
+
+    def pose(right, left):
+        return {"loop": True, "bones": look | {"rightLeg": {"rotation": [legs, 0, 0]}, "leftLeg": {"rotation": [f"-({legs})", 0, 0]},
+                                               "rightArm": {"rotation": [right, 0, 0]}, "leftArm": {"rotation": [left, 0, 0]}}}
+    put(RP / "animations/crew.animation.json", {"format_version": "1.8.0", "animations": {
+        "animation.hollow.crew.deckhand": pose(f"-18 - ({legs}) * 0.5 + {swing}", f"({legs}) * 0.7"),
+        "animation.hollow.crew.gunner": pose("q.has_target ? -88 + q.target_x_rotation : -25", f"q.has_target ? -70 : ({legs}) * 0.7"),
+        "animation.hollow.crew.bosun": pose(f"-12 - ({legs}) * 0.3 + {swing}", f"-10 + ({legs}) * 0.4")}})
+    for m in CREW:
+        hp, speed, sight, extra = kit[m.name]
+        comp = {"minecraft:type_family": {"family": ["hollow_guard", "monster", "mob"]}, "minecraft:health": {"value": hp, "max": hp}, "minecraft:movement": {"value": speed},
+                "minecraft:collision_box": {"width": .6, "height": 1.9}, "minecraft:movement.basic": {}, "minecraft:jump.static": {}, "minecraft:physics": {}, "minecraft:pushable": {},
+                "minecraft:navigation.walk": {"can_path_over_water": True, "avoid_damage_blocks": True}, "minecraft:follow_range": {"value": 36}, "minecraft:persistent": {},
+                "minecraft:breathable": {"breathes_water": True, "suffocate_time": 0, "total_supply": 15}, "minecraft:experience_reward": {"on_death": 5}, "minecraft:loot": {"table": "loot_tables/hollow/none.json"},
+                "minecraft:behavior.hurt_by_target": {"priority": 1, "alert_same_type": True, "entity_types": [foe]},
+                "minecraft:behavior.nearest_attackable_target": {"priority": 2, "within_radius": sight, "must_see": True, "must_see_forget_duration": 8, "reselect_targets": True, "entity_types": [foe]},
+                "minecraft:behavior.random_stroll": {"priority": 7, "speed_multiplier": .7, "xz_dist": 5, "y_dist": 2, "interval": 160},
+                "minecraft:behavior.look_at_player": {"priority": 8, "look_distance": 8}, "minecraft:behavior.random_look_around": {"priority": 9}} | extra
+        put(BP / f"entities/{m.name}.json", {"format_version": "1.21.0", "minecraft:entity": {"description": {"identifier": f"hollow:{m.name}", "is_spawnable": False, "is_summonable": True}, "components": comp}})
+        put(RP / f"entity/{m.name}.entity.json", {"format_version": "1.10.0", "minecraft:client_entity": {"description": {
+            "identifier": f"hollow:{m.name}", "materials": {"default": "entity_alphatest"}, "textures": {"default": f"textures/entity/hollow/{m.name}"},
+            "geometry": {"default": f"geometry.hollow.{m.name}"}, "render_controllers": ["controller.render.hollow.breaker"],
+            "animations": {"pose": f"animation.hollow.crew.{m.name}"}, "scripts": {"animate": ["pose"]}}}})
+        put(RP / f"textures/entity/hollow/{m.name}.png", m.atlas)
+        put(RP / f"models/entity/{m.name}.geo.json", {"format_version": "1.21.0", "minecraft:geometry": [m.geometry()]})
+    from kit import Model
+    slug = Model("slug", 98, 16)
+    slug.box((-.5, 0, -1.5), (1, 1, 3), "brass")
+    put(BP / "entities/slug.json", {"format_version": "1.21.0", "minecraft:entity": {"description": {"identifier": "hollow:slug", "is_spawnable": False, "is_summonable": True}, "components": {
+        "minecraft:type_family": {"family": ["inanimate"]}, "minecraft:collision_box": {"width": .2, "height": .2}, "minecraft:physics": {},
+        "minecraft:projectile": {"power": 2.6, "gravity": .02, "inertia": 1, "uncertainty_base": 5, "uncertainty_multiplier": 1, "anchor": 1, "offset": [0, -.2, 0],
+                                 "on_hit": {"impact_damage": {"damage": 5, "knockback": False, "destroy_on_hit": True}, "remove_on_hit": {}}}}}})
+    put(RP / "entity/slug.entity.json", {"format_version": "1.10.0", "minecraft:client_entity": {"description": {"identifier": "hollow:slug", "materials": {"default": "entity_alphatest"},
+        "textures": {"default": "textures/entity/hollow/slug"}, "geometry": {"default": "geometry.hollow.slug"}, "render_controllers": ["controller.render.hollow.breaker"]}}})
+    put(RP / "textures/entity/hollow/slug.png", slug.atlas)
+    put(RP / "models/entity/slug.geo.json", {"format_version": "1.21.0", "minecraft:geometry": [slug.geometry()]})
+
+
+def seabed():
+    for n in BIOMES:
+        put(BP / f"biomes/{n}.json", biome(n))
+        put(RP / f"biomes/{n}.client_biome.json", client(n))
+        put(RP / f"fogs/{n}.json", fog(n))
+    for folder, n, data in features():
+        put(BP / f"{folder}/{n}.json", data)
+
+
 def armour():
     for kind in SETS:
         for i, sheet in enumerate(sheets(kind), 1):
@@ -303,6 +387,8 @@ def effects():
     glow = {"minecraft:emitter_shape_point": {}}
     particle("plan", [0, 8], 0.045, 0.32, glow | {"minecraft:particle_appearance_tinting": {"color": [0.55, 1.0, 0.8, 1.0]}})
     particle("plan_bad", [0, 8], 0.045, 0.32, glow | {"minecraft:particle_appearance_tinting": {"color": [1.0, 0.3, 0.2, 1.0]}})
+    particle("fume", [8, 0], "0.5 + v.particle_random_1 * 0.6", "math.random(1.5, 3)", {"minecraft:emitter_shape_point": {}, "minecraft:particle_initial_speed": "math.random(0.1, 0.4)",
+             "minecraft:particle_motion_dynamic": {"linear_acceleration": [0, .15, 0]}, "minecraft:particle_appearance_tinting": {"color": [.78, .86, .35, .45]}})
     particle("chip", [8, 8], 0.09, "math.random(0.25, 0.5)", fall, 5)
 
 
@@ -342,7 +428,7 @@ def main(test=False):
         items_tex[f"hollow_{name}"] = {"textures": f"textures/items/hollow/{name}"}
     for name, data in [*blocks(), *building()]:
         put(BP / f"blocks/{name}.json", data)
-        block_sounds[f"hollow:{name}"] = {"sound": {"node_brine": "amethyst_block", "drum": "copper", "drum_tar": "copper", "locker": "metal", "bench_3": "metal", "hull_2": "stone", "hull_3": "metal", "hull_4": "copper",
+        block_sounds[f"hollow:{name}"] = {"sound": {"node_brine": "amethyst_block", "drum": "copper", "drum_tar": "copper", "locker": "metal", "strongbox": "metal", "salt_crust": "calcite", "silt": "mud", "kelp_stalk": "grass", "bench_3": "metal", "hull_2": "stone", "hull_3": "metal", "hull_4": "copper",
                                                       "door_bulkhead": "metal", "mooring_post": "wood"}.get(
             name, "stone" if name in ("node_shale", "node_bloom") else "wood")}
     geos = []
@@ -355,6 +441,9 @@ def main(test=False):
     for (tier, s), im in HULLS.items():
         put(RP / f"textures/blocks/hollow/hull_{tier}_{s}.png", im)
         terrain[f"hollow_hull_{tier}_{s}"] = {"textures": f"textures/blocks/hollow/hull_{tier}_{s}"}
+    for n, im in GROUND.items():
+        put(RP / f"textures/blocks/hollow/{n}.png", im)
+        terrain[f"hollow_{n}"] = {"textures": f"textures/blocks/hollow/{n}"}
     for g in GLYPHS:
         put(RP / f"textures/ui/hollow/build_{g}.png", glyph(g))
     put(RP / "models/blocks/hollow.geo.json", {"format_version": "1.21.0", "minecraft:geometry": geos})
@@ -363,6 +452,8 @@ def main(test=False):
     breaker()
     armour()
     charges()
+    crew()
+    seabed()
     effects()
     sounds()
     put(RP / "textures/terrain_texture.json", {"resource_pack_name": "hollow", "texture_name": "atlas.terrain", "padding": 8, "num_mip_levels": 4, "texture_data": terrain})

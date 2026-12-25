@@ -3,7 +3,7 @@ import { CHIP } from "./config.js";
 import { NODES, TOOL_POWER, rollLoot } from "./data.js";
 import { barred } from "./claims.js";
 import { emptied } from "./scatter.js";
-import { between, give, guard, isCreative, stacks, nameOf, wear } from "./util.js";
+import { between, give, guard, isCreative, inventoryOf, stacks, t, take, nameOf, wear } from "./util.js";
 
 const rhythm = new Map(); // player id -> { tick, combo }
 const LOG = /(_log|_stem|_wood|_hyphae)$/;
@@ -88,6 +88,22 @@ world.afterEvents.playerBreakBlock.subscribe(guard("fibre", ({ player, brokenBlo
   if (!isCreative(player) && GRASS.test(brokenBlockPermutation.type.id)) give(player, "hollow:fibre", between(1, 3));
 }));
 
+/** Dry kelp comes down whole: whatever stood on the cut falls with it. */
+world.afterEvents.playerBreakBlock.subscribe(guard("kelp", ({ player, block, brokenBlockPermutation }) => {
+  if (brokenBlockPermutation.type.id !== "hollow:kelp_stalk") return;
+  let n = 1;
+  for (let b = block.above(); b?.typeId === "hollow:kelp_stalk"; b = b.above(), n++) b.setType("minecraft:air");
+  if (!isCreative(player)) { give(player, "hollow:fibre", n); give(player, "hollow:timber", Math.ceil(n / 2)); }
+}));
+
+world.afterEvents.entityDie.subscribe(guard("drops", ({ deadEntity }) => {
+  const m = /^hollow:(deckhand|gunner|bosun)$/.exec(deadEntity.typeId);
+  if (m) spill(deadEntity.dimension, deadEntity.location, m[1]);
+}));
+world.afterEvents.entitySpawn.subscribe(guard("shot", ({ entity }) => {
+  if (entity.isValid && entity.typeId === "hollow:slug") entity.dimension.playSound("hollow.gun.pistol", entity.location, { pitch: 0.85, volume: 0.8 });
+}));
+
 world.afterEvents.playerLeave.subscribe(({ playerId }) => rhythm.delete(playerId));
 
 export const components = {
@@ -98,12 +114,20 @@ export const components = {
     }),
   },
   "hollow:locker": {
-    onPlayerInteract: guard("locker", ({ block, dimension }) => {
+    onPlayerInteract: guard("locker", ({ block, dimension, player }, { params }) => {
+      if (params?.seal && !(player && isCreative(player))) {
+        if (!player || !take(inventoryOf(player), "hollow:harbour_seal", 1)) {
+          player?.onScreenDisplay.setActionBar(t("hollow.err.seal"));
+          dimension.playSound("hollow.gun.dry", block.center());
+          return;
+        }
+      }
+      const table = block.typeId.slice(7);
       const at = block.center();
       block.setType("minecraft:air");
       emptied(block.location);
       dimension.playSound("open.iron_trapdoor", at, { pitch: 0.7 });
-      spill(dimension, at, "locker");
+      spill(dimension, at, table);
     }),
   },
 };

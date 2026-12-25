@@ -7,23 +7,29 @@
         "default": "entity_alphatest"
       },
       "textures": {
-        "default": "textures/sl/entity/shadow_creeper"
+        "default": "textures/sl/army/creeper"
       },
       "geometry": {
-        "default": "geometry.sl.shadow_creeper"
+        "default": "geometry.sl.s_creeper"
       },
       "animations": {
-        "legs": "animation.sl.creeper.legs",
+        "walk": "animation.sl.army.beast_walk",
+        "idle": "animation.sl.army.idle",
+        "attack": "animation.sl.army.beast_attack",
         "look": "animation.sl.look_at_target"
       },
       "scripts": {
         "animate": [
-          "legs",
-          "look"
+          "walk",
+          "idle",
+          "look",
+          {
+            "attack": "variable.attack_time > 0.0"
+          }
         ]
       },
       "render_controllers": [
-        "controller.render.sl_shadow_custom"
+        "controller.render.sl_army"
       ],
       "enable_attachables": true
     }

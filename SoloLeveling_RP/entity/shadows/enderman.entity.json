@@ -7,15 +7,15 @@
         "default": "entity_alphatest"
       },
       "textures": {
-        "default": "textures/sl/models/shadow_stalker"
+        "default": "textures/sl/army/enderman"
       },
       "geometry": {
-        "default": "geometry.sl.m_shadow_stalker"
+        "default": "geometry.sl.s_enderman"
       },
       "animations": {
-        "walk": "animation.sl.m_shadow_stalker.walk",
-        "idle": "animation.sl.m_shadow_stalker.idle",
-        "attack": "animation.sl.m_shadow_stalker.attack",
+        "walk": "animation.sl.army.human_walk",
+        "idle": "animation.sl.army.idle",
+        "attack": "animation.sl.army.human_attack",
         "look": "animation.sl.look_at_target"
       },
       "scripts": {
@@ -29,7 +29,7 @@
         ]
       },
       "render_controllers": [
-        "controller.render.sl_shadow_custom"
+        "controller.render.sl_army"
       ],
       "enable_attachables": true
     }

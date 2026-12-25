@@ -872,8 +872,6 @@ system.runInterval(() => {
         }
         if (rec) applyStats(e, rec);
         if (h) autoEat(player, sid, e, h);
-        // Shadow aura: also shows where a shadow is in the dark.
-        e.dimension.spawnParticle("minecraft:soul_particle", { x: e.location.x, y: e.location.y + 0.4, z: e.location.z });
       } catch {}
     }
   }

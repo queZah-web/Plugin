@@ -1,0 +1,269 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.sl.army.human_walk": {
+   "loop": true,
+   "bones": {
+    "rightLeg": {
+     "rotation": [
+      "math.cos(query.modified_distance_moved * 38.17) * 48 * query.modified_move_speed",
+      0,
+      0
+     ]
+    },
+    "leftLeg": {
+     "rotation": [
+      "-math.cos(query.modified_distance_moved * 38.17) * 48 * query.modified_move_speed",
+      0,
+      0
+     ]
+    },
+    "rightArm": {
+     "rotation": [
+      "-math.cos(query.modified_distance_moved * 38.17) * 26 * query.modified_move_speed",
+      0,
+      0
+     ]
+    },
+    "leftArm": {
+     "rotation": [
+      "math.cos(query.modified_distance_moved * 38.17) * 34 * query.modified_move_speed",
+      0,
+      0
+     ]
+    },
+    "body": {
+     "rotation": [
+      "query.modified_move_speed * 6.0",
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "animation.sl.army.beast_walk": {
+   "loop": true,
+   "bones": {
+    "leg0": {
+     "rotation": [
+      "math.cos(query.modified_distance_moved * 38.17) * 40 * query.modified_move_speed",
+      0,
+      0
+     ]
+    },
+    "leg1": {
+     "rotation": [
+      "-math.cos(query.modified_distance_moved * 38.17) * 40 * query.modified_move_speed",
+      0,
+      0
+     ]
+    },
+    "leg2": {
+     "rotation": [
+      "-math.cos(query.modified_distance_moved * 38.17) * 40 * query.modified_move_speed",
+      0,
+      0
+     ]
+    },
+    "leg3": {
+     "rotation": [
+      "math.cos(query.modified_distance_moved * 38.17) * 40 * query.modified_move_speed",
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "animation.sl.army.spider_walk": {
+   "loop": true,
+   "bones": {
+    "leg0": {
+     "rotation": [
+      0,
+      "math.cos(query.modified_distance_moved * 60.0 + 0) * 26 * query.modified_move_speed",
+      "-math.max(0, math.sin(query.modified_distance_moved * 60.0 + 0)) * 22 * query.modified_move_speed"
+     ]
+    },
+    "leg1": {
+     "rotation": [
+      0,
+      "math.cos(query.modified_distance_moved * 60.0 + 180) * 26 * query.modified_move_speed",
+      "math.max(0, math.sin(query.modified_distance_moved * 60.0 + 180)) * 22 * query.modified_move_speed"
+     ]
+    },
+    "leg2": {
+     "rotation": [
+      0,
+      "math.cos(query.modified_distance_moved * 60.0 + 180) * 26 * query.modified_move_speed",
+      "-math.max(0, math.sin(query.modified_distance_moved * 60.0 + 180)) * 22 * query.modified_move_speed"
+     ]
+    },
+    "leg3": {
+     "rotation": [
+      0,
+      "math.cos(query.modified_distance_moved * 60.0 + 0) * 26 * query.modified_move_speed",
+      "math.max(0, math.sin(query.modified_distance_moved * 60.0 + 0)) * 22 * query.modified_move_speed"
+     ]
+    },
+    "leg4": {
+     "rotation": [
+      0,
+      "math.cos(query.modified_distance_moved * 60.0 + 0) * 26 * query.modified_move_speed",
+      "-math.max(0, math.sin(query.modified_distance_moved * 60.0 + 0)) * 22 * query.modified_move_speed"
+     ]
+    },
+    "leg5": {
+     "rotation": [
+      0,
+      "math.cos(query.modified_distance_moved * 60.0 + 180) * 26 * query.modified_move_speed",
+      "math.max(0, math.sin(query.modified_distance_moved * 60.0 + 180)) * 22 * query.modified_move_speed"
+     ]
+    },
+    "leg6": {
+     "rotation": [
+      0,
+      "math.cos(query.modified_distance_moved * 60.0 + 180) * 26 * query.modified_move_speed",
+      "-math.max(0, math.sin(query.modified_distance_moved * 60.0 + 180)) * 22 * query.modified_move_speed"
+     ]
+    },
+    "leg7": {
+     "rotation": [
+      0,
+      "math.cos(query.modified_distance_moved * 60.0 + 0) * 26 * query.modified_move_speed",
+      "math.max(0, math.sin(query.modified_distance_moved * 60.0 + 0)) * 22 * query.modified_move_speed"
+     ]
+    }
+   }
+  },
+  "animation.sl.army.idle": {
+   "loop": true,
+   "bones": {
+    "aura": {
+     "scale": [
+      1,
+      "1.0 + math.sin(query.life_time * 200.0) * 0.16",
+      1
+     ]
+    },
+    "cape": {
+     "rotation": [
+      "math.sin(query.life_time * 80.0) * 2.5 + query.modified_move_speed * 28.0",
+      0,
+      0
+     ]
+    },
+    "plume": {
+     "rotation": [
+      "math.sin(query.life_time * 80.0) * 2.0 + query.modified_move_speed * 14.0",
+      0,
+      0
+     ]
+    },
+    "tail": {
+     "rotation": [
+      "query.modified_move_speed * -24.0",
+      "math.sin(query.life_time * 110.0) * 12.0",
+      0
+     ]
+    },
+    "rightWing": {
+     "rotation": [
+      0,
+      "math.sin(query.life_time * 260.0) * 10.0",
+      0
+     ]
+    },
+    "leftWing": {
+     "rotation": [
+      0,
+      "math.sin(query.life_time * 260.0) * -10.0",
+      0
+     ]
+    }
+   }
+  },
+  "animation.sl.army.human_attack": {
+   "loop": true,
+   "bones": {
+    "rightArm": {
+     "rotation": [
+      "-110.0 * math.sin(variable.attack_time * 180.0)",
+      0,
+      0
+     ]
+    },
+    "body": {
+     "rotation": [
+      0,
+      "-14.0 * math.sin(variable.attack_time * 180.0)",
+      0
+     ]
+    }
+   }
+  },
+  "animation.sl.army.shoot": {
+   "loop": true,
+   "bones": {
+    "leftArm": {
+     "rotation": [
+      "-85.0 * math.sin(variable.attack_time * 180.0)",
+      0,
+      0
+     ]
+    },
+    "rightArm": {
+     "rotation": [
+      "-80.0 * math.sin(variable.attack_time * 180.0)",
+      "-24.0 * math.sin(variable.attack_time * 180.0)",
+      0
+     ]
+    }
+   }
+  },
+  "animation.sl.army.beast_attack": {
+   "loop": true,
+   "bones": {
+    "head": {
+     "rotation": [
+      "-24.0 * math.sin(variable.attack_time * 180.0)",
+      0,
+      0
+     ]
+    },
+    "body": {
+     "position": [
+      0,
+      0,
+      "-4.0 * math.sin(variable.attack_time * 180.0)"
+     ]
+    }
+   }
+  },
+  "animation.sl.army.spider_attack": {
+   "loop": true,
+   "bones": {
+    "leg0": {
+     "rotation": [
+      0,
+      0,
+      "38.0 * math.sin(variable.attack_time * 180.0)"
+     ]
+    },
+    "leg1": {
+     "rotation": [
+      0,
+      0,
+      "-38.0 * math.sin(variable.attack_time * 180.0)"
+     ]
+    },
+    "body": {
+     "position": [
+      0,
+      0,
+      "-4.0 * math.sin(variable.attack_time * 180.0)"
+     ]
+    }
+   }
+  }
+ }
+}

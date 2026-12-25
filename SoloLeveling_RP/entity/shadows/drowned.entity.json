@@ -7,15 +7,15 @@
         "default": "entity_alphatest"
       },
       "textures": {
-        "default": "textures/sl/models/shadow_drowned"
+        "default": "textures/sl/army/drowned"
       },
       "geometry": {
-        "default": "geometry.sl.m_shadow_drowned"
+        "default": "geometry.sl.s_drowned"
       },
       "animations": {
-        "walk": "animation.sl.m_shadow_drowned.walk",
-        "idle": "animation.sl.m_shadow_drowned.idle",
-        "attack": "animation.sl.m_shadow_drowned.attack",
+        "walk": "animation.sl.army.human_walk",
+        "idle": "animation.sl.army.idle",
+        "attack": "animation.sl.army.human_attack",
         "look": "animation.sl.look_at_target"
       },
       "scripts": {
@@ -29,7 +29,7 @@
         ]
       },
       "render_controllers": [
-        "controller.render.sl_shadow_custom"
+        "controller.render.sl_army"
       ],
       "enable_attachables": true
     }

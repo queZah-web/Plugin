@@ -1,0 +1,37 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.sl_army": {
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "ignore_lighting": true,
+      "part_visibility": [
+        {
+          "*": true
+        },
+        {
+          "weapon": "query.get_equipped_item_name('main_hand') == ''"
+        },
+        {
+          "bow": "query.get_equipped_item_name('main_hand') == ''"
+        },
+        {
+          "offweapon": "query.get_equipped_item_name('off_hand') == ''"
+        }
+      ],
+      "is_hurt_color": {
+        "r": "0.5",
+        "g": "0.2",
+        "b": "1.0",
+        "a": "0.5"
+      }
+    }
+  }
+}

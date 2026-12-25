@@ -7,15 +7,15 @@
         "default": "entity_alphatest"
       },
       "textures": {
-        "default": "textures/sl/models/shadow_ice_elf"
+        "default": "textures/sl/army/ice_elf"
       },
       "geometry": {
-        "default": "geometry.sl.m_shadow_ice_elf"
+        "default": "geometry.sl.s_ice_elf"
       },
       "animations": {
-        "walk": "animation.sl.m_shadow_ice_elf.walk",
-        "idle": "animation.sl.m_shadow_ice_elf.idle",
-        "attack": "animation.sl.m_shadow_ice_elf.attack",
+        "walk": "animation.sl.army.human_walk",
+        "idle": "animation.sl.army.idle",
+        "attack": "animation.sl.army.shoot",
         "look": "animation.sl.look_at_target"
       },
       "scripts": {
@@ -29,7 +29,7 @@
         ]
       },
       "render_controllers": [
-        "controller.render.sl_shadow_custom"
+        "controller.render.sl_army"
       ],
       "enable_attachables": true
     }

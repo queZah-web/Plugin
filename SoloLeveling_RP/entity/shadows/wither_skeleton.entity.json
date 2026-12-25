@@ -7,35 +7,29 @@
         "default": "entity_alphatest"
       },
       "textures": {
-        "default": "textures/sl/entity/igris"
+        "default": "textures/sl/army/wither_skeleton"
       },
       "geometry": {
-        "default": "geometry.sl.igris"
-      },
-      "particle_effects": {
-        "flame": "minecraft:basic_flame_particle",
-        "aura": "minecraft:redstone_ore_dust_particle"
+        "default": "geometry.sl.s_wither_skeleton"
       },
       "animations": {
-        "idle": "animation.sl.igris.idle",
-        "walk": "animation.sl.igris.walk",
-        "look": "animation.sl.look_at_target",
-        "attack": "animation.sl.igris.attack",
-        "aura": "animation.sl.igris.aura"
+        "walk": "animation.sl.army.human_walk",
+        "idle": "animation.sl.army.idle",
+        "attack": "animation.sl.army.human_attack",
+        "look": "animation.sl.look_at_target"
       },
       "scripts": {
         "animate": [
-          "idle",
           "walk",
+          "idle",
           "look",
           {
             "attack": "variable.attack_time > 0.0"
-          },
-          "aura"
+          }
         ]
       },
       "render_controllers": [
-        "controller.render.sl_shadow_custom"
+        "controller.render.sl_army"
       ],
       "enable_attachables": true
     }

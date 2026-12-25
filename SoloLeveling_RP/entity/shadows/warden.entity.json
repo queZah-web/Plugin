@@ -7,30 +7,29 @@
         "default": "entity_alphatest"
       },
       "textures": {
-        "default": "textures/sl/entity/shadow_beru"
+        "default": "textures/sl/army/warden"
       },
       "geometry": {
-        "default": "geometry.sl.beru"
-      },
-      "particle_effects": {
-        "aura": "minecraft:dragon_breath_trail"
+        "default": "geometry.sl.s_warden"
       },
       "animations": {
-        "idle": "animation.sl.beru.idle",
-        "walk": "animation.sl.beru.walk",
-        "look": "animation.sl.look_at_target",
-        "aura": "animation.sl.beru.aura"
+        "walk": "animation.sl.army.human_walk",
+        "idle": "animation.sl.army.idle",
+        "attack": "animation.sl.army.human_attack",
+        "look": "animation.sl.look_at_target"
       },
       "scripts": {
         "animate": [
-          "idle",
           "walk",
+          "idle",
           "look",
-          "aura"
+          {
+            "attack": "variable.attack_time > 0.0"
+          }
         ]
       },
       "render_controllers": [
-        "controller.render.sl_shadow_custom"
+        "controller.render.sl_army"
       ],
       "enable_attachables": true
     }

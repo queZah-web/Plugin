@@ -7,15 +7,15 @@
         "default": "entity_alphatest"
       },
       "textures": {
-        "default": "textures/sl/models/iron"
+        "default": "textures/sl/army/iron_golem"
       },
       "geometry": {
-        "default": "geometry.sl.m_iron"
+        "default": "geometry.sl.s_iron_golem"
       },
       "animations": {
-        "walk": "animation.sl.m_iron.walk",
-        "idle": "animation.sl.m_iron.idle",
-        "attack": "animation.sl.m_iron.attack",
+        "walk": "animation.sl.army.human_walk",
+        "idle": "animation.sl.army.idle",
+        "attack": "animation.sl.army.human_attack",
         "look": "animation.sl.look_at_target"
       },
       "scripts": {
@@ -29,7 +29,7 @@
         ]
       },
       "render_controllers": [
-        "controller.render.sl_shadow_custom"
+        "controller.render.sl_army"
       ],
       "enable_attachables": true
     }

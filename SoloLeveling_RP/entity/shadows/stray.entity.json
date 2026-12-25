@@ -7,15 +7,15 @@
         "default": "entity_alphatest"
       },
       "textures": {
-        "default": "textures/sl/models/shadow_frost_archer"
+        "default": "textures/sl/army/stray"
       },
       "geometry": {
-        "default": "geometry.sl.m_shadow_frost_archer"
+        "default": "geometry.sl.s_stray"
       },
       "animations": {
-        "walk": "animation.sl.m_shadow_frost_archer.walk",
-        "idle": "animation.sl.m_shadow_frost_archer.idle",
-        "attack": "animation.sl.m_shadow_frost_archer.attack",
+        "walk": "animation.sl.army.human_walk",
+        "idle": "animation.sl.army.idle",
+        "attack": "animation.sl.army.shoot",
         "look": "animation.sl.look_at_target"
       },
       "scripts": {
@@ -29,7 +29,7 @@
         ]
       },
       "render_controllers": [
-        "controller.render.sl_shadow_custom"
+        "controller.render.sl_army"
       ],
       "enable_attachables": true
     }

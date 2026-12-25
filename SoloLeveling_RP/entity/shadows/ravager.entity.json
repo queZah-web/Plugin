@@ -7,15 +7,15 @@
         "default": "entity_alphatest"
       },
       "textures": {
-        "default": "textures/sl/models/tank"
+        "default": "textures/sl/army/ravager"
       },
       "geometry": {
-        "default": "geometry.sl.m_tank"
+        "default": "geometry.sl.s_ravager"
       },
       "animations": {
-        "walk": "animation.sl.m_tank.walk",
-        "idle": "animation.sl.m_tank.idle",
-        "attack": "animation.sl.m_tank.attack",
+        "walk": "animation.sl.army.beast_walk",
+        "idle": "animation.sl.army.idle",
+        "attack": "animation.sl.army.beast_attack",
         "look": "animation.sl.look_at_target"
       },
       "scripts": {
@@ -29,7 +29,7 @@
         ]
       },
       "render_controllers": [
-        "controller.render.sl_shadow_custom"
+        "controller.render.sl_army"
       ],
       "enable_attachables": true
     }

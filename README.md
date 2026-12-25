@@ -1,6 +1,6 @@
 # Solo Leveling – Minecraft Bedrock add-on
 
-`SoloLeveling_34.mcaddon` is the ready-to-install pack.
+`SoloLeveling_35.mcaddon` is the ready-to-install pack.
 
 - `SoloLeveling_BP`, `SoloLeveling_RP`: behaviour and resource packs
 - `tools/gen_textures.py`, `tools/gen_ui.py`: generate the UI textures and the JSON UI (edit these, not `ui/*.json`)

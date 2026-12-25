@@ -7,13 +7,13 @@
 //
 // Cost: one block search per work spot (native, limited), then a small step
 // every 4 ticks per worker. Nothing runs while no shadow works.
-import { BlockTypes, BlockVolume, ItemStack, MolangVariableMap, system, world } from "@minecraft/server";
+import { BlockTypes, BlockVolume, ItemStack, MolangVariableMap, Player, system, world } from "@minecraft/server";
 import { getData, markDirty } from "../data.js";
 import { isProtected } from "../state.js";
 import { flash } from "../stats.js";
 import { capacityFor, depositToVault } from "../vault/storage.js";
 import { prettyId } from "../vault/items.js";
-import { entityOf, findRecord, summonedList } from "./army.js";
+import { entityOf, findRecord, recall, summonedList } from "./army.js";
 import { isPlain, updateCombatMode } from "./gear.js";
 import {
   CROPS, ENDLESS, feel, FORBIDDEN, hardness, isLeaf, isLog, isSoil, JOBS, LEASH, naturalTier, saplingOf, SEARCH, TIER_NAMES, tierNeeded, tierOf, toolFor, WORK_RADIUS,
@@ -73,14 +73,13 @@ export function startWork(player, sids, job, block) {
   const key = `${player.id}|${job}|${block ?? ""}|${c.x},${c.y},${c.z}|${player.dimension.id}`;
   let site = sites.get(key);
   if (!site) sites.set(key, (site = { key, job, block, c, dim: player.dimension.id, owner: player.id, queue: [], scanAt: 0, broke: 1, claimed: new Set() }));
-  site.told = false;
+  Object.assign(site, { told: false, weak: false, broke: 1, scanAt: 0, queue: [] }); // a new order always looks again
   for (const [s, e] of list) {
     if (workers.has(e.id)) endWork(player, s, e);
     delete s.guard;
     s.work = { job, block };
     try {
-      e.triggerEvent("sl:auto_off");
-      e.triggerEvent(job === "LOOT" ? "sl:follow_on" : "sl:follow_off");
+      e.triggerEvent("sl:work_on"); // no strolling, following or hunting: only the work counts
       e.triggerEvent("sl:mode_melee"); // archers put the bow away (unknown event for the others)
     } catch {}
     workers.set(e.id, { e, s, site, owner: player.id, pose: 0 });
@@ -103,6 +102,9 @@ export function endWork(player, s, e) {
   if (was) setPose(w ?? { e }, 0);
   if (s.stow !== undefined || s.shown) sheathe(e, s);
   if (was) {
+    try {
+      e.triggerEvent("sl:work_off");
+    } catch {}
     applyMode(e, effectiveMode(player, s));
     applyOrder(e, s);
     updateCombatMode(e, s);
@@ -117,6 +119,33 @@ export function stopAll(player, sids) {
   deliver(player);
   return n;
 }
+
+/** The owner is in a fight: work is over, every worker comes back and attacks the foe. */
+export function defend(player, foe) {
+  const called = [];
+  for (const [s, e] of summonedList(player)) if (workers.has(e.id) && endWork(player, s, e)) called.push([s, e]);
+  if (!called.length) return;
+  for (const [, e] of called) {
+    if (e.dimension.id !== player.dimension.id || dist2(e.location, player.location) > 8 * 8) recall(player, e);
+  }
+  // One tick later they stand beside the owner and can lock on.
+  system.runTimeout(() => {
+    if (!foe.isValid || !player.isValid) return;
+    for (const [s, e] of called) if (e.isValid && !s.work && (!(foe instanceof Player) || effectiveMode(player, s) === "PVP")) provoke(e, foe);
+  }, 2);
+  void deliver(player);
+  flash(player, "§5Shadows: §cwork stopped §7- protecting you!", 60);
+}
+
+world.afterEvents.entityHurt.subscribe(({ damageSource, hurtEntity }) => {
+  if (!workers.size) return;
+  const foe = damageSource.damagingEntity;
+  if (!foe?.isValid || !hurtEntity.isValid || foe.id === hurtEntity.id) return;
+  const busy = (x) => x instanceof Player && [...workers.values()].some((w) => w.owner === x.id);
+  const own = (x, player) => x.typeId === MARKER || summonedList(player).some(([, e]) => e.id === x.id);
+  if (busy(hurtEntity) && !own(foe, hurtEntity)) defend(hurtEntity, foe);
+  if (busy(foe) && !own(hurtEntity, foe) && hurtEntity.typeId !== "minecraft:armor_stand") defend(foe, hurtEntity);
+});
 
 // ---------------------------------------------------------------- finding work
 function known(types) {
@@ -141,7 +170,7 @@ function scan(site) {
   const R = WORK_RADIUS;
   try {
     const found = dim.getBlocks(new BlockVolume({ x: c.x - R, y: y0, z: c.z - R }, { x: c.x + R, y: y1, z: c.z + R }), { includeTypes: site.types, closest: cfg.limit, location: c }, true);
-    site.queue = [...found.getBlockLocationIterator()].map((p) => ({ x: p.x, y: p.y, z: p.z })).sort((a, b) => dist2(b, c) - dist2(a, c)); // closest last (pop)
+    site.queue = [...found.getBlockLocationIterator()].map((p) => ({ x: p.x, y: p.y, z: p.z }));
   } catch (err) {
     console.warn(`[SL] work search failed: ${err}`);
     site.queue = [];
@@ -224,11 +253,12 @@ const strength = (s, kind) => Math.max(naturalTier(s.grade), s.tools?.[kind] ? t
 /** Next task for a worker: "none" = nothing left, undefined = still looking. */
 function claim(w, owner) {
   const { site } = w;
+  const here = w.e.location;
   const now = system.currentTick;
   if (site.job === "LOOT") {
     if (now < site.scanAt) return undefined;
     site.scanAt = now + 10;
-    for (const it of w.e.dimension.getEntities({ type: "minecraft:item", location: owner.location, maxDistance: WORK_RADIUS })) {
+    for (const it of w.e.dimension.getEntities({ type: "minecraft:item", location: site.c, maxDistance: WORK_RADIUS })) {
       if (site.claimed.has(it.id) || dist2(it.location, owner.location) < 6 || isProtected(it.location, w.e.dimension.id)) continue;
       const p = { x: Math.floor(it.location.x), y: Math.floor(it.location.y + 0.3), z: Math.floor(it.location.z) };
       site.claimed.add(it.id);
@@ -245,6 +275,8 @@ function claim(w, owner) {
     scan(site);
     if (!site.queue.length) return ENDLESS.has(site.job) ? undefined : "none";
   }
+  // The closest one to the shadow itself, so it never runs back and forth.
+  site.queue.sort((a, b) => dist2(b, here) - dist2(a, here));
   for (let i = 0; i < 12 && site.queue.length; i++) {
     const t = site.queue.pop();
     if (site.claimed.has(`${t.x},${t.y},${t.z}`)) continue;
@@ -280,7 +312,7 @@ function lead(w, p) {
     w.marker = w.e.dimension.spawnEntity(MARKER, p);
     w.called = 0;
   } else if (dist2(w.marker.location, p) > 0.05) w.marker.teleport(p);
-  if (now - (w.called ?? 0) >= 40 && targetOf(w.e)?.id !== w.marker.id) {
+  if (now - (w.called ?? 0) >= 20 && targetOf(w.e)?.id !== w.marker.id) {
     w.called = now;
     provoke(w.e, w.marker);
   }
@@ -435,7 +467,7 @@ function step(w, player) {
     if (task === "none") return finish(w, player);
     if (!task) {
       setPose(w, 0);
-      if (w.marker && now - (w.idle ??= now) > 40) removeMarker(w);
+      if (w.marker && now - (w.idle ??= now) > 40) removeMarker(w); // waits on the spot
       w.wait = now + 8;
       return;
     }
@@ -584,7 +616,7 @@ system.runInterval(() => {
     }
     try {
       const { site } = w;
-      const away = player.dimension.id !== site.dim || (site.job !== "LOOT" && dist2(player.location, site.c) > LEASH * LEASH);
+      const away = player.dimension.id !== site.dim || dist2(player.location, site.c) > LEASH * LEASH;
       if (away) {
         endWork(player, w.s, w.e);
         if (!site.told) player.sendMessage("§5[Shadow] §7You went too far: your workers return to you.");

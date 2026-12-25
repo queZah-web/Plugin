@@ -77,7 +77,7 @@ export const regenLeft = (s) => Math.max(0, Math.ceil((s.deadUntil - Date.now())
 const nearOwner = (player) => roomNear(player.dimension, player.location);
 
 /** Brings a shadow to its owner: it sinks and rises next to them. */
-function recall(player, e) {
+export function recall(player, e) {
   const to = nearOwner(player);
   if (e.dimension.id === player.dimension.id) shadowStep(e, to);
   else e.teleport(to, { dimension: player.dimension });
@@ -108,6 +108,9 @@ function register(player, s, e) {
   delete s.work;
   delete s.shown;
   if (s.stow !== undefined) sheathe(e, s); // it fell or left while holding a tool
+  try {
+    e.triggerEvent("sl:work_off");
+  } catch {}
   applyMode(e, effectiveMode(player, s));
   applyOrder(e, s);
   applyStats(e, s);

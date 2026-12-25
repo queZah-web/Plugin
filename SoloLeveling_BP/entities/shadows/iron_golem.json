@@ -123,17 +123,6 @@
           }
         }
       },
-      "minecraft:behavior.random_stroll": {
-        "priority": 7,
-        "speed_multiplier": 0.8
-      },
-      "minecraft:behavior.look_at_player": {
-        "priority": 8,
-        "look_distance": 8
-      },
-      "minecraft:behavior.random_look_around": {
-        "priority": 9
-      },
       "minecraft:navigation.walk": {
         "can_path_over_water": true,
         "avoid_damage_blocks": true,
@@ -240,6 +229,19 @@
           "start_distance": 7,
           "stop_distance": 3
         }
+      },
+      "sl:idle": {
+        "minecraft:behavior.random_stroll": {
+          "priority": 7,
+          "speed_multiplier": 0.8
+        },
+        "minecraft:behavior.look_at_player": {
+          "priority": 8,
+          "look_distance": 8
+        },
+        "minecraft:behavior.random_look_around": {
+          "priority": 9
+        }
       }
     },
     "events": {
@@ -247,7 +249,8 @@
         "add": {
           "component_groups": [
             "sl:auto_target",
-            "sl:follow"
+            "sl:follow",
+            "sl:idle"
           ]
         }
       },
@@ -293,7 +296,23 @@
           ]
         }
       },
-      "sl:noop": {}
+      "sl:noop": {},
+      "sl:work_on": {
+        "remove": {
+          "component_groups": [
+            "sl:idle",
+            "sl:follow",
+            "sl:auto_target"
+          ]
+        }
+      },
+      "sl:work_off": {
+        "add": {
+          "component_groups": [
+            "sl:idle"
+          ]
+        }
+      }
     }
   }
 }

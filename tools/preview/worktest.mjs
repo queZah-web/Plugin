@@ -146,7 +146,7 @@ work.startWork(player, ["s2"], "ORE");
 await run(1500);
 ok("wolf F: iron yes, diamond no, lava avoided", vault().raw_iron === 1 && count("diamond_ore") === 1 && blocks.get(K(-8, 57, -3)).id.endsWith("iron_ore"), `${JSON.stringify(vault())} ${player.msgs.at(-1)}`);
 work.startWork(player, ["s0", "s3"], "ORE");
-await run(900);
+await run(2000);
 ok("strong shadows: diamond", vault().diamond === 1, JSON.stringify(vault()));
 
 // 3 farm
@@ -172,6 +172,25 @@ ok("target block gathered", Object.keys(D.haul).length || player.inv.all().some(
 const foe = entity("minecraft:zombie", { x: 3, y: 64, z: 3 }); ent(3).target = foe; await run(20);
 ok("fights when attacked", ent(3).props["sl:work"] === 0); foe.remove(); ent(3).target = undefined;
 await run(80); ok("then works again", !!S[3].work && G.entities.some((e) => e.typeId === "sl:work_marker"));
+// the owner gets into a fight: work stops at once and everybody defends
+const hurt = (hurtEntity, damagingEntity) => G.subs.entityHurt.forEach((f) => f({ hurtEntity, damage: 2, damageSource: { damagingEntity, cause: "entityAttack" } }));
+for (const [name, a, b] of [["owner is hit", () => player, (z) => z], ["owner hits a monster", (z) => z, () => player]]) {
+  tree(14, 14, 5); tree(-14, 14, 5); work.startWork(player, ["s0", "s3"], "WOOD"); await run(60);
+  const z2 = entity("minecraft:zombie", { x: 2, y: 64, z: 2 });
+  hurt(a(z2), b(z2)); const now = !S[0].work && !S[3].work; await run(4);
+  ok(`${name}: work cancelled, shadows defend`, now && [0, 3].every((i) => ent(i).target === z2 && d2(ent(i).location, player.location) < 70) && ent(0).eq.Mainhand.typeId === "minecraft:diamond_sword" && !G.entities.some((e) => e.typeId === "sl:work_marker" && e.isValid));
+  z2.remove(); for (const i of [0, 3]) ent(i).target = undefined; await run(5);
+}
+tree(14, 14, 5); work.startWork(player, ["s0"], "WOOD"); await run(30);
+hurt(ent(0), entity("minecraft:zombie", { x: 9, y: 64, z: 9 })); hurt(player, undefined);
+ok("other damage does not cancel the work", !!S[0].work); work.stopAll(player); await run(5);
+// one tree after the other, each time the closest one: no running back to the owner
+for (const [x, z] of [[6, 0], [11, 0], [-7, 0], [-12, 0]]) tree(x, z, 5);
+ent(0).location = { x: 3.5, y: 64, z: 0.5 }; ent(0).target = undefined; work.startWork(player, ["s0"], "WOOD");
+let turns = 0, side = 0;
+await run(1200, () => { const x = Math.sign(Math.trunc(ent(0).location.x / 4)); if (x && x !== side) { if (side) turns++; side = x; } });
+ok("no running back and forth", turns <= 1 && !S[0].work, `side changes ${turns}`);
+work.startWork(player, ["s3"], "TARGET", "minecraft:grass_block"); await run(20);
 player.location = { x: 80.5, y: 64, z: 0.5 }; await run(120);
 ok("comes back when the owner leaves", !S[3].work && d2(ent(3).location, player.location) < 30);
 

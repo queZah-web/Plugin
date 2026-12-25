@@ -84,7 +84,7 @@ def view(expr, target):
 
 def btext(i, scale=0.8, at=None, strip=None, **kw):
     """Label showing the text of form button i (minus the given markers)."""
-    e = label("#form_button_text", scale, at=at, layer=3, **kw)
+    e = label("#form_button_text", scale, at=at, **{"layer": 3, **kw})
     e["bindings"] = [bind("#form_button_text")]
     if i is not None:
         e["collection_index"] = i
@@ -109,7 +109,7 @@ def has(token, prop="#form_button_text"):
     return f"(not (({prop} - '{token}') = {prop}))"
 
 
-def press(i, tex="btn", hover=None, down="btn_pressed", target="button.form_button_click", **kw):
+def press(i, tex="btn", hover=None, down="btn_pressed", target="button.form_button_click", shown=None, **kw):
     e = {
         "type": "button", "size": ["100%", "100%"], "layer": 1, "sound_name": "random.click", "sound_volume": 1.0,
         "default_control": "default", "hover_control": "hover", "pressed_control": "pressed",
@@ -123,6 +123,8 @@ def press(i, tex="btn", hover=None, down="btn_pressed", target="button.form_butt
     }
     if target == "button.form_button_click":
         e["bindings"] = [{"binding_type": "collection_details", "binding_collection_name": COL}]
+        if shown:
+            e["bindings"] += [bind("#form_button_text"), view(shown, "#visible")]
     if i is not None:
         e["collection_index"] = i
     return e
@@ -131,9 +133,7 @@ def press(i, tex="btn", hover=None, down="btn_pressed", target="button.form_butt
 # ---------------------------------------------------------------- widgets
 def button(i, size, tex="btn", scale=0.8):
     """Text button; hidden while the form leaves its text empty."""
-    return panel(size, ("in", panel(["100%", "100%"], ("btn", press(i, tex)),
-                                    ("txt", btext(i, scale, size=["100% - 2px", "default"], text_alignment="center")), i=i,
-                                    bindings=[bind("#form_button_text"), view("(not (#form_button_text = ''))", "#visible")])))
+    return panel(size, ("btn", press(i, tex, shown="(not (#form_button_text = ''))")), ("txt", btext(i, scale)), i=i)
 
 
 def section(title, w="100%"):
@@ -157,11 +157,12 @@ def glass(size, *content, pad=4):
 
 def slot(i, size=20, icon=15):
     return panel([size, size],
-                 ("btn", press(i, "slot", down="slot_hover")),
+                 ("bg", image("slot", layer=0)),
+                 ("btn", press(i, "slot", down="slot_hover", shown=f"(not {has('E|')})")),
                  ("sel", {**image("slot_sel", layer=2), "collection_index": i,
                           "bindings": [bind("#form_button_text"), view(has("S|"), "#visible")]}),
                  ("icon", bimage(i, [icon, icon], layer=3)),
-                 ("count", btext(i, 0.65, "bottom_right", ["S|", "N|"], offset=[-2, 0])), i=i)
+                 ("count", btext(i, 0.65, "bottom_right", ["S|", "N|", "E|"], offset=[-2, 0], layer=5)), i=i)
 
 
 def grid(first, cols, rows, size=20):
@@ -205,8 +206,13 @@ def title_label(prefixes, **kw):
 LAYOUTS = ["profile", "quest", "list", "vault", "army", "troops", "shadow"]
 
 
-def close(size=(18, 18)):
-    return panel(list(size), ("btn", press(0, "danger")), ("x", image("close", [9, 9], layer=3)), i=0)
+def close():
+    return panel([18, 22], ("btn", press(0, "danger", size=[18, 18])), ("x", image("close", [9, 9], layer=3)), i=0)
+
+
+def at_right(h, content):
+    """Puts an indexed panel at the right edge. Indexed panels only work as direct children of a stack panel (see check())."""
+    return row(["100%", h], gap("fill"), ("right", content))
 
 
 def screen():
@@ -218,7 +224,7 @@ def screen():
                  gap(6),
                  ("right", panel([124, 22], ("sys", label("THE SYSTEM", 0.8, DIM, "left_middle", ten=True, offset=[26, 0])),
                                  ("icon", image("icons/alert", [13, 13], "left_middle", offset=[9, 0], layer=2)),
-                                 ("close", {**close(), "anchor_from": "right_middle", "anchor_to": "right_middle", "offset": [-1, 0]}))))
+                                 ("close", at_right(22, close())))))
     tabs = []
     for i in range(1, 6):
         if i > 1:
@@ -241,7 +247,7 @@ def profile():
     left = panel([118, "100%"], ("bg", image("panel", layer=0)),
                  ("doll", panel(["100%", "100%"], ("player", {"type": "custom", "renderer": "live_player_renderer", "size": [54, 92], "offset": [0, -22],
                                                               "property_bag": {"#look_at_cursor": True}, "layer": 1}), layer=2)),
-                 ("rank", panel([26, 26], ("img", bimage(17, layer=4)), i=17, anchor_from="top_left", anchor_to="top_left", offset=[5, 5])),
+                 ("rank", col([26, 26], panel([26, 26], ("img", bimage(17, layer=4)), i=17), anchor_from="top_left", anchor_to="top_left", offset=[5, 5])),
                  ("in", col(["100% - 8px", "100% - 8px"], gap(h="fill"), ("hp", bar(12)), gap(h=2), ("mp", bar(13)), gap(h=2), ("ft", bar(14)), layer=5)))
     mid = glass([124, "100%"], ("h", section("STATS")), gap(h=3), *rows, gap(h="fill"), ("add", button(15, ["100%", 18], "primary", 0.85)))
     right = glass(["fill", "100%"], ("h", section("STATUS")), gap(h=3), body(0.75), gap(h=3), ("set", button(16, ["100%", 18], scale=0.85)))
@@ -251,10 +257,10 @@ def profile():
 def quest():
     rows = []
     for n in range(4):
-        rows += [(f"q{n}", panel(["100%", 16], ("box", bimage(12 + n, [12, 12], "left_middle", layer=2)),
-                                 ("txt", btext(8 + n, 0.75, "top_left", offset=[17, 0])),
-                                 ("num", btext(16 + n, 0.75, "top_right")),
-                                 ("bar", bimage(8 + n, ["100% - 17px", 5], "bottom_right", offset=[0, -1], layer=2)))), gap(h=2)]
+        rows += [(f"q{n}", panel(["100%", 16],
+                                 ("main", row(["100%", 16], panel([17, 16], ("box", bimage(12 + n, [12, 12], "left_middle", layer=2)), i=12 + n),
+                                              panel(["fill", 16], ("txt", btext(8 + n, 0.75, "top_left")), ("bar", bimage(8 + n, ["100%", 5], "bottom_right", offset=[0, -1], layer=2)), i=8 + n))),
+                                 ("num", at_right(16, panel([60, 16], ("t", btext(16 + n, 0.75, "top_right")), i=16 + n))))), gap(h=2)]
     left = glass(["53%", "100%"],
                  ("title", panel(["100%", 16], ("bg", image("plate", ["100% + 2px", 18])), ("t", btext(7, 0.75)), i=7)), gap(h=4),
                  *rows, gap(h=1), body(0.7), gap(h=2), ("claim", button(20, ["100%", 18], "primary", 0.9)))
@@ -275,7 +281,7 @@ def vault():
     left = col([180, "100%"], ("sub", row(["100%", 17], sub(7, 74), gap(2), sub(8, 58), gap(2), sub(65, "fill", "gold"))), gap(h=4),
                ("grid", grid(20, 9, 5)), gap(h=5), ("pager", pager(18)))
     right = glass(["fill", "100%"], ("cap", heading(9)), gap(h=3),
-                  ("info", row(["100%", "fill"], ("pic", panel([28, "100%"], ("p", {**picture(19, 28, 22), "anchor_from": "top_left", "anchor_to": "top_left"}))), gap(4),
+                  ("info", row(["100%", "fill"], ("pic", col([28, "100%"], ("p", picture(19, 28, 22)))), gap(4),
                                ("text", col(["fill", "100%"], body(0.8))))), gap(h=2),
                   ("a16", button(16, ["100%", 17], "primary")), gap(h=2),
                   ("r2", row(["100%", 17], button(17, ["50% - 1px", 17]), gap(2), button(18, ["fill", 17], "danger"))), gap(h=2),
@@ -337,7 +343,7 @@ def shadow():
 # ---------------------------------------------------------------- small windows
 def notice_head(prefix, closer):
     return panel(["100%", 22], ("bg", image("plate", ["100% - 48px", 22])), ("ic", image("icons/alert", [14, 14], "left_middle", offset=[4, 0], layer=2)),
-                 ("t", title_label([prefix])), ("x", {**closer, "anchor_from": "right_middle", "anchor_to": "right_middle"}))
+                 ("t", title_label([prefix])), ("x", at_right(22, closer)))
 
 
 def popup():
@@ -358,7 +364,7 @@ def quick():
 
 
 def modal():
-    exit_ = panel([18, 18], ("btn", press(None, "danger", target="button.menu_exit")), ("x", image("close", [9, 9], layer=3)))
+    exit_ = panel([18, 22], ("btn", press(None, "danger", target="button.menu_exit", size=[18, 18])), ("x", image("close", [9, 9], layer=3)))
     n, sc = body()
     submit = label("#submit_text", 0.95, layer=3)
     submit["bindings"] = [{"binding_name": "#submit_text"}]
@@ -437,6 +443,24 @@ def sl_ui():
     return ui
 
 
+def check(ui):
+    """The game only fills texts, icons and clicks of element N if its panel (collection_index N) is a direct
+    child of a stack panel with the collection name. Deeper panels stay empty, so refuse to build them."""
+    def walk(e, parent, home, path):
+        i = e.get("collection_index")
+        if i is not None:
+            if parent and parent.get("type") == "stack_panel" and parent.get("collection_name") == COL:
+                home = (e, i)
+            assert home and home[1] == i and (home[0] is e or home[0] is parent), f"{path}: element {i} would stay empty in the game"
+        for c in e.get("controls", []):
+            for k, v in c.items():
+                walk(v, e, home, f"{path}/{k}")
+    for k, v in ui.items():
+        if isinstance(v, dict):
+            walk(v, None, None, k)
+    return ui
+
+
 # ---------------------------------------------------------------- server_form.json
 def server_form():
     vis = lambda expr: [{"binding_name": "#title_text"}, view(expr, "#visible")]
@@ -453,6 +477,11 @@ def server_form():
         return {"type": "panel", "size": [W, H], "controls": list(c)}
     return {
         "namespace": "server_form",
+        # Pressing a button always closes a form and the script opens the next one: without the
+        # vanilla slide and fade (0.4 s out + 0.4 s in) that is only a short blink.
+        "third_party_server_screen@common.base_screen": {
+            "$screen_content": "server_form.main_screen_content", "$screen_animations": [], "$background_animations": [],
+            "button_mappings": [{"from_button_id": "button.menu_cancel", "to_button_id": "button.menu_exit", "mapping_type": "global"}]},
         "long_form": root({"vanilla": vanilla("server_form.long_form_panel", "sl:", "slp:", "slq:")},
                           {"sl_system@sl_ui.screen": {"bindings": vis(has("sl:", "#title_text"))}},
                           {"sl_popup@sl_ui.popup": {"bindings": vis(has("slp:", "#title_text"))}},
@@ -540,7 +569,7 @@ def hud():
 
 
 if __name__ == "__main__":
-    for name, data in (("sl_ui", sl_ui()), ("server_form", server_form()), ("hud_screen", hud())):
+    for name, data in (("sl_ui", check(sl_ui())), ("server_form", server_form()), ("hud_screen", hud())):
         p = os.path.join(RP, "ui", name + ".json")
         with open(p, "w") as f:
             json.dump(data, f, separators=(",", ":"))

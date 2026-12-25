@@ -146,11 +146,11 @@ export const confirm = async (player, title, body, yes = "§cYes") =>
 
 /** form.show() that waits while the player is busy (e.g. chat still open). */
 export async function showForm(player, form) {
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 120; i++) {
     if (!player.isValid) return undefined;
     const res = await form.show(player);
     if (res.cancelationReason !== FormCancelationReason.UserBusy) return res;
-    await system.waitTicks(5);
+    await system.waitTicks(i < 20 ? 1 : 5);
   }
   return undefined;
 }

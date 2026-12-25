@@ -183,7 +183,7 @@ export async function vaultScreen(player) {
     const cell = pageCells[i];
     const idx = GRID_START + i;
     if (!cell) {
-      form.display(idx, "N|", BLANK);
+      form.display(idx, "E|", BLANK);
       continue;
     }
     if (cell.locked) {
@@ -195,7 +195,7 @@ export async function vaultScreen(player) {
     // "S|" = selected, "N|" = not selected; the rest is the stack count.
     const sel = cell.slot === st.selected ? "S|" : "N|";
     if (!item) {
-      form.slot(idx, sel, BLANK, () => ((st.selected = -1), again()));
+      form.display(idx, "E|", BLANK);
       continue;
     }
     const count = item.amount > 1 ? String(item.amount) : "";

@@ -1,2 +1,4 @@
 pack.name=Solo Leveling - System BP
 pack.description=Solo Leveling: The System
+action.interact.sl_shadow=Shadow
+entity.sl:work_marker.name=Shadow Work

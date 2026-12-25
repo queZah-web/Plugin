@@ -65,19 +65,23 @@ const LOOT = [["minecraft:diamond_sword"], ["minecraft:iron_ingot", 64], ["minec
 function player(name, over) {
   const bag = container(36, LOOT);
   const p = Object.assign(new Player(), {
-    id: name, name, typeId: "minecraft:player", isValid: true, isSneaking: false, location: { x: 10, y: 64, z: 10 }, dimension: { id: "minecraft:overworld", heightRange: { min: -64, max: 320 }, getBlock: () => undefined, getEntities: () => [], getPlayers: () => [], spawnItem() {}, spawnEntity: () => ({ getComponent: () => ({ container: container(54, LOOT.slice(0, 14)) }), isValid: true, addTag() {}, remove() {} }) },
+    selectedSlotIndex: 0, getBlockFromViewDirection: () => ({ block: { typeId: "minecraft:sand" } }),
+    id: name, name, typeId: "minecraft:player", isValid: true, isSneaking: false, location: { x: 10, y: 64, z: 10 }, dimension: { id: "minecraft:overworld", heightRange: { min: -64, max: 320 }, getBlock: () => undefined, getEntities: () => [], getPlayers: () => [], spawnItem() {}, spawnEntity: (t) => t.startsWith("sl:shadow_") ? ghost(t) : ({ getComponent: () => ({ container: container(54, LOOT.slice(0, 14)) }), isValid: true, addTag() {}, remove() {} }) },
     getComponent: (c) => (c.includes("health") ? { currentValue: over.hp ?? 20, effectiveMax: over.hpMax ?? 20, setCurrentValue() {} } : c.includes("inventory") ? { container: bag } : undefined),
     getDynamicProperty: () => JSON.stringify(over), setDynamicProperty() {}, getEffect() {}, addEffect() {}, removeEffect() {}, playSound() {}, sendMessage() {}, teleport() {}, hasTag: () => false, getTags: () => [], addTag() {}, removeTag() {}, getGameMode: () => "Survival",
     onScreenDisplay: { setActionBar: (t) => out.bars.push([name, t]), setTitle: (t, o) => out.titles.push([t, o?.subtitle ?? ""]) },
   });
   return p;
 }
+let ghosts = 0;
+const ghost = (typeId) => ({ id: "g" + ++ghosts, typeId, isValid: true, location: { x: 10, y: 64, z: 10 }, dimension: { id: "minecraft:overworld", spawnParticle() {}, playSound() {} }, addTag() {}, getTags: () => [], hasTag: () => false, triggerEvent() {}, setProperty() {}, playAnimation() {}, teleport() {}, remove() {},
+  getEffect() {}, addEffect() {}, removeEffect() {}, getComponent: (c) => (c.includes("health") ? { currentValue: 31, effectiveMax: 48, setCurrentValue() {} } : undefined) });
 const out = { forms: [], bars: [], titles: [], errors: [] };
 const TYPES = ["wither_skeleton", "warden", "ravager", "iron_golem", "zombie", "skeleton", "wolf", "orc", "ice_elf", "creeper", "spider"];
 const NAMES = ["Igris", "Beru", "Tank", "Iron", "Shadow Zombie", "Shadow Archer", "Shadow Wolf", "Shadow Orc", "Shadow Ice Elf", "Shadow Creeper", "Shadow Spider"];
 const pro = { level: 104, xp: 65210, points: 15, str: 88, agi: 70, vit: 64, int: 95, per: 41, mp: 713, fatigue: 34, kills: 4821, gold: 15230, job: "Shadow Monarch", titleId: "commander", titles: ["commander", "wolf_slayer", "monarch", "adversity"], hp: 71, hpMax: 92, gatesCleared: 14,
   skillSlots: ["sprint", "dagger_rush", "shadow_exchange", "monarchs_domain"], tk: { beast: 50, insect: 40 },
-  shadows: TYPES.map((t, i) => ({ id: "s" + i, type: t, name: NAMES[i], grade: Math.max(0, 5 - i), base: 0, level: 60 - i * 5, xp: 500, kills: 120 - i * 9, deadUntil: 0, sp: { hp: 12, atk: 9 }, ...(i === 1 ? { food: { id: "minecraft:cooked_beef", count: 20 }, totem: 1 } : {}) })),
+  shadows: TYPES.map((t, i) => ({ id: "s" + i, type: t, name: NAMES[i], grade: Math.max(0, 5 - i), base: 0, level: 60 - i * 5, xp: 500, kills: 120 - i * 9, deadUntil: 0, sp: { hp: 12, atk: 9 }, ...(i === 1 || i === 4 ? { tools: { axe: { id: "minecraft:iron_axe" }, pickaxe: { id: "minecraft:diamond_pickaxe" }, hoe: { id: "minecraft:iron_hoe" } } } : {}), ...(i === 1 ? { food: { id: "minecraft:cooked_beef", count: 20 }, totem: 1 } : {}) })),
   daily: { day: today(), sneak: 100, jump: 63, dist: 1240, kills: 20, claimed: false } };
 const jin = player("SungJinWoo", pro), noob = player("LongPlayerName99", {});
 const hunter = player("ChaHaeIn", { level: 42, points: 0, job: "None", jobPending: true, mp: 40, int: 30, daily: { day: today(), sneak: 100, jump: 100, dist: 2000, kills: 20, claimed: false }, skillSlots: ["sprint", null, "stealth", null] });
@@ -116,6 +120,15 @@ await shot("pro_points", () => openSystem(jin, "profile"), pressing(15));
 await shot("pro_attack", () => openSystem(jin, "shadows"), pressing(33));
 await shot("pro_hunt", () => openSystem(jin, "shadows"), (f) => f.type === "action" && globalThis.__forms.length < 2 ? { canceled: false, selection: 33 } : f.type === "modal" && f.items.length === 1 ? { canceled: false, formValues: [3] } : { canceled: true });
 for (const i of [1, 4, 9]) { armyState.set(jin.id, { page: 0, selected: "s" + i, confirm: false, bagSel: i === 4 ? 0 : -1 }); await shot(`pro_shadow${i}`, () => openSystem(jin, "shadow")); }
+const army = await import(BP + "army/army.js"), work = await import(BP + "army/work.js"), { workMenu, shadowMenu } = await import(BP + "ui/work_screen.js");
+for (const i of [0, 1, 4]) { const err = await army.summon(jin, data.getData(jin).shadows[i], { free: true }); if (err) out.errors.push(err); }
+work.startWork(jin, ["s4"], "WOOD");
+data.getData(jin).haul = { "minecraft:oak_log": 64, "minecraft:raw_iron": 23, "minecraft:cobblestone": 210, "minecraft:coal": 17, "minecraft:diamond": 3 };
+await shot("pro_army_live", () => openSystem(jin, "shadows"));
+await shot("pro_shadow_live", () => openSystem(jin, "shadow"));
+armyState.get(jin.id).selected = "s4"; armyState.get(jin.id).bagSel = 16;
+await shot("pro_shadow_work", () => openSystem(jin, "shadow"));
+await shot("pro_work", () => workMenu(jin)); await shot("pro_work_one", () => workMenu(jin, data.getData(jin).shadows[4])); await shot("pro_touch", () => shadowMenu(jin, data.getData(jin).shadows[1]));
 armyState.get(jin.id).selected = "s4";
 await shot("pro_shadow_stats", () => openSystem(jin, "shadow"), pressing(30));
 await shot("pro_rankup", () => openSystem(jin, "shadow"), pressing(80));

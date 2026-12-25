@@ -28,7 +28,7 @@ export function barTex(kind, cur, max) {
  */
 export class SystemForm {
   /**
-   * @param {"profile"|"quest"|"list"|"vault"|"army"|"shadow"|"popup"|"quick"} layout
+   * @param {"profile"|"quest"|"list"|"vault"|"army"|"troops"|"shadow"|"popup"|"quick"} layout
    * @param {string} title
    */
   constructor(layout, title) {

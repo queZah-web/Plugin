@@ -8,6 +8,7 @@
 import { Player, system, world } from "@minecraft/server";
 import { JOB_LEVEL, JOBS, PICKABLE } from "../classes.js";
 import { getData, markDirty } from "../data.js";
+import { protectedZones } from "../state.js";
 import { addXp, flash } from "../stats.js";
 import { applyOps, fillBox, permOf } from "../gates/blocks.js";
 import { ask, confirm, icon } from "../ui/form.js";
@@ -364,6 +365,7 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
 
 // The hall can't be broken.
 const protectedAt = (l) => [...trials.keys()].some((slot) => inBox(originOf(slot), l));
+protectedZones.push((loc, dimId) => dimId === "minecraft:overworld" && trials.size > 0 && protectedAt(loc));
 world.beforeEvents.playerBreakBlock.subscribe((ev) => {
   if (trials.size && ev.block.dimension.id === "minecraft:overworld" && protectedAt(ev.block.location)) ev.cancel = true;
 });

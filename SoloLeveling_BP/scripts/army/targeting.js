@@ -136,7 +136,7 @@ const isTamed = (x) => {
   }
 };
 
-function provoke(shadow, target) {
+export function provoke(shadow, target) {
   provoking = true;
   try {
     shadow.applyDamage(0.1, { cause: EntityDamageCause.entityAttack, damagingEntity: target });
@@ -153,7 +153,7 @@ function provoke(shadow, target) {
  */
 export function driveTargets(owner, list, metaOf) {
   for (const [s, e] of list) {
-    if (!e.isValid) continue;
+    if (!e.isValid || s.work) continue; // workers are led by army/work.js
     const mode = effectiveMode(owner, s);
     if (mode === "MONSTERS" || mode === "DEFEND") continue;
     const wanted = targetsOf(owner, s);

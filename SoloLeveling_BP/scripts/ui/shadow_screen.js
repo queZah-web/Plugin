@@ -4,7 +4,12 @@ import { ItemLockMode, ItemStack } from "@minecraft/server";
 import {
   allocate, dismiss, entityOf, summonCostOf, feed, findRecord, rankUp, rankUpStatus, regenLeft, release, rename, saveActive, setOrder, summon, train,
 } from "../army/army.js";
-import { canWearGear, gearInfo, GEAR_SLOTS, isPlain, setGear, updateCombatMode } from "../army/gear.js";
+import { give, healCost, useOf } from "../army/give.js";
+import { putTool, sheathe, takeTool } from "../army/tools.js";
+import { toolKind } from "../army/jobs.js";
+import { workLabel } from "../army/work.js";
+import { workMenu } from "./work_screen.js";
+import { canUseSlot, canWearGear, gearInfo, GEAR_SLOTS, isPlain, setGear, updateCombatMode } from "../army/gear.js";
 import {
   canRankUp, creeperCharges, freePoints, SHADOW_STATS, STAT_KEYS, statOf, DIETS, FEED_MP, FOOD_MAX, GRADES, healValue, levelCap, portraitOf, SHADOW_MAX_LEVEL, SHADOW_TYPES, shadowAtkMult, shadowDefMult, shadowXpToNext, TRAIN_MP,
 } from "../army/types.js";
@@ -22,6 +27,8 @@ export async function shadowScreen(player) {
   const st = stateOf(player);
   const s = st.selected && findRecord(player, st.selected);
   if (!s) return "shadows";
+  const live = entityOf(player, s.id);
+  if (live) sheathe(live, s); // show its own weapon, not a borrowed tool
   const again = () => "shadow";
   const toast = (msg) => player.onScreenDisplay.setActionBar(msg);
   const report = (err, ok) => toast(err ? `§c${err}` : ok);
@@ -48,7 +55,7 @@ export async function shadowScreen(player) {
   form.display(19, "", portraitOf(s.type));
   form.display(28, h ? `§cHP §f${hpCur}/${hpMax}` : regen > 0 ? `§cREGEN §f${regen}s` : "§7HP §fFULL", barTex("hp", hpCur, hpMax));
   form.display(29, maxed ? "§eXP §fMAX" : `§eXP §f${s.xp}/${nextXp}`, barTex("xp", maxed ? 1 : s.xp, maxed ? 1 : nextXp));
-  const status = e ? (s.guard ? "§eGUARDING" : "§aSUMMONED") : regen > 0 ? `§cREGENERATING ${regen}s` : "§7IN SHADOW";
+  const status = e ? (s.guard ? "§eGUARDING" : s.work ? `§bWORKING: ${workLabel(s)}` : "§aSUMMONED") : regen > 0 ? `§cREGENERATING ${regen}s` : "§7IN SHADOW";
   form.body(
     [
       `${g.color}${g.name} §7Lv §f${s.level}§7/${levelCap(s)}`,
@@ -60,7 +67,7 @@ export async function shadowScreen(player) {
       `§d${def.skill}§7: ${def.skillDesc}`,
       `§7Eats: §f${DIETS[s.type].hint}`,
       s.type === "creeper" ? `§7Blasts: §c${creeperCharges(s)} §8(more with level & rank)` : "",
-      !wears ? "§8Gear: none §7(food & totem OK)" : !e ? "§8Summon it to change gear." : "",
+      !wears ? `§8Gear: ${canUseSlot(s.type, GEAR_SLOTS[4]) ? "weapon only" : "none"} §7(food, totem & tools OK)` : !e ? "§8Summon it to change gear." : "",
     ].filter(Boolean).join("\n"),
   );
 
@@ -75,7 +82,7 @@ export async function shadowScreen(player) {
   const diet = DIETS[s.type];
   const food = selItem ? healValue(s.type, selItem.typeId) : 0;
   const notFood = () => toast(`§cThis is not a food. Put ${diet.hint}.`);
-  form.slot(17, food && e ? "§aFEED" : `FEED §b${FEED_MP}`, BLANK, () => {
+  form.slot(17, food && e ? "§aFEED" : `HEAL §b${regen > 0 ? FEED_MP : healCost(e)}`, BLANK, () => {
     if (selItem && !food && selItem.hasComponent("minecraft:food")) return notFood(), again();
     if (food && e && h) {
       if (h.currentValue >= h.effectiveMax) return toast(`§7${s.name} is already at full health`), again();
@@ -88,7 +95,7 @@ export async function shadowScreen(player) {
     }
     report(feed(player, s.id), `§a${s.name} is restored`);
     return again();
-  }, food && e ? "Feed selected food" : `Feed (${FEED_MP} MP)`);
+  }, food && e ? "Feed selected food" : `Heal / revive (up to ${FEED_MP} MP)`);
   form.slot(18, `TRAIN §b${TRAIN_MP}`, BLANK, () => (report(train(player, s.id), `§e${s.name} trained`), again()), `Train (${TRAIN_MP} MP)`);
   form.slot(7, "BACK", BLANK, () => "shadows", "« Back to Army");
   // STATS: spend the shadow's level points (and rename it)
@@ -141,9 +148,10 @@ export async function shadowScreen(player) {
   // Gear
   GEAR_SLOTS.forEach((gs, i) => {
     const idx = 33 + i;
-    if (!wears || !e) {
-      form.slot(idx, "N|", wears ? BLANK : TEX + "lock", () => {
-        toast(!wears ? "§7This shadow can't wear gear" : "§7Summon the shadow to change its gear");
+    const fits = canUseSlot(s.type, gs);
+    if (!fits || !e) {
+      form.slot(idx, "N|", fits ? BLANK : TEX + "lock", () => {
+        toast(!fits ? "§7This shadow can't use that slot" : "§7Summon the shadow to change its gear");
         return again();
       });
       return;
@@ -151,6 +159,7 @@ export async function shadowScreen(player) {
     const cur = gearInfo(e, s, gs);
     const curName = cur ? cur.item?.nameTag ?? prettyId(cur.id) : "empty";
     form.slot(idx, "N|", cur ? iconOf(cur.id) : BLANK, async () => {
+      sheathe(e, s);
       const item = st.bagSel >= 0 ? bag.getItem(st.bagSel) : undefined;
       if (item) {
         if (item.lockMode !== ItemLockMode.none) return toast("§cThis item is bound to you"), again();
@@ -186,11 +195,39 @@ export async function shadowScreen(player) {
       } else {
         return toast("§7Select an item from your inventory first"), again();
       }
-      updateCombatMode(e, s);
+      if (!s.work) updateCombatMode(e, s);
       await saveActive(player, s.id);
       return again();
     }, `${gs.label}: ${curName}`);
   });
+
+  // Tool belt: used automatically when the shadow works.
+  ["axe", "pickaxe", "shovel", "hoe"].forEach((kind, i) => {
+    const r = s.tools?.[kind];
+    form.slot(82 + i, "N|", r ? iconOf(r.id) : BLANK, () => {
+      const item = st.bagSel >= 0 ? bag.getItem(st.bagSel) : undefined;
+      if (live) sheathe(live, s);
+      if (item) {
+        if (toolKind(item.typeId) !== kind || item.lockMode !== ItemLockMode.none) return toast(`§cOnly a ${kind} goes here`), again();
+        const one = item.clone();
+        one.amount = 1;
+        bag.setItem(st.bagSel, putTool(s, one));
+        st.bagSel = -1;
+        toast(`§b${s.name} received ${one.nameTag ?? prettyId(one.typeId)}`);
+      } else if (r) {
+        if (bag.emptySlotsCount === 0) return toast("§cYour inventory is full"), again();
+        bag.addItem(takeTool(s, kind));
+        toast(`§7Took the ${kind} back`);
+      } else return toast(`§7Select a ${kind} from your inventory first`), again();
+      markDirty(player);
+      return again();
+    }, `${kind.toUpperCase()}: ${r ? r.n ?? prettyId(r.id) : "empty"}`);
+  });
+  form.slot(81, s.work ? `WORK: §e${workLabel(s)}` : "WORK", BLANK, async () => {
+    if (!e) return toast("§7Summon the shadow first"), again();
+    await workMenu(player, s);
+    return again();
+  }, `§bWork: §f${workLabel(s)}`);
 
   // Rank up (breakthrough every 10 levels).
   const top = s.grade >= GRADES.length - 1;
@@ -313,22 +350,30 @@ export async function shadowScreen(player) {
       return;
     }
     form.slot(idx, mark + (item.amount > 1 ? String(item.amount) : ""), iconOf(item.typeId), () => {
-      st.bagSel = st.bagSel === slot ? -1 : slot;
+      if (st.bagSel !== slot) {
+        st.bagSel = slot;
+        return again();
+      }
+      // Second tap: the shadow puts it where it belongs.
+      st.bagSel = -1;
+      if (!useOf(s, item)) return again();
+      const r = give(player, s, slot);
+      toast(r.error ? `§c${r.error}` : r.text);
       return again();
     }, `${slot === st.bagSel ? "§a> " : ""}${item.nameTag ?? prettyId(item.typeId)} §7x${item.amount}`);
   });
 
   if (selItem) {
     const hint = food
-      ? "§aFEED§7 now, or put it in the §aFOOD§7 slot"
+      ? "§aTap it again§7: eat now, or fill the pouch"
       : selItem.hasComponent("minecraft:food")
         ? `§cNot its food. §7Eats: §f${diet.hint}`
       : selItem.typeId === "minecraft:totem_of_undying"
-        ? "§7Tap §eTOTEM§7 (or OFFHAND)"
-        : GEAR_SLOTS.some((gs) => gs.accepts(selItem.typeId)) ? "§7Tap a gear slot to equip" : "";
+        ? "§aTap it again§7 to give the totem"
+        : useOf(s, selItem) ? "§aTap it again§7 to give it" : canUseSlot(s.type, GEAR_SLOTS[4]) ? "§7Tap a gear slot to equip" : "";
     form.display(39, `§b${selItem.nameTag ?? prettyId(selItem.typeId)} §7x${selItem.amount}\n${hint}`);
   } else {
-    form.display(39, "§7Select an item, then tap a gear slot.\n§8Tap a gear slot alone to unequip.");
+    form.display(39, "§7Tap an item twice to give it.\n§8Tap a gear slot to take it back.");
   }
 
   return form.show(player);

@@ -32,3 +32,5 @@ entity.sl:dg_ice_bear.name=Ice Bear
 entity.sl:dg_knight.name=Red Knight
 entity.sl:dg_mage.name=Dark Mage
 entity.sl:dg_ant.name=Ant Soldier
+action.interact.sl_shadow=Shadow
+entity.sl:work_marker.name=Shadow Work

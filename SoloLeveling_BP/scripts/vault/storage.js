@@ -8,7 +8,7 @@
 //
 // Saves alternate between two structures (_a / _b) and a pointer on the
 // player, so a failed save can never wipe the last good copy.
-import { ItemLockMode, StructureSaveMode, system, world } from "@minecraft/server";
+import { ItemLockMode, ItemStack, StructureSaveMode, system, world } from "@minecraft/server";
 
 const ENTITY = "sl:vault_storage";
 export const VAULT_SIZE = 225;
@@ -76,7 +76,50 @@ function removeStray(tag) {
  * @param {import("@minecraft/server").Player} player
  * @returns {Promise<import("@minecraft/server").Container>}
  */
-export async function openVault(player) {
+export function openVault(player) {
+  shown.add(player.id);
+  return open(player);
+}
+
+/** Players whose vault window is open (a deposit must not close it). */
+const shown = new Set();
+/** Openings in progress, so two callers never place the vault twice. */
+const opening = new Map();
+function open(player) {
+  let p = opening.get(player.id);
+  if (!p) opening.set(player.id, (p = load(player).finally(() => opening.delete(player.id))));
+  return p;
+}
+
+/** Puts plain items { id: count } into the vault. Returns what did not fit. */
+export async function depositToVault(player, items, limit) {
+  const c = await open(player);
+  const rest = {};
+  for (const [id, count] of Object.entries(items)) {
+    let left = count;
+    const proto = new ItemStack(id, 1);
+    for (let i = 0; i < limit && left > 0; i++) {
+      const it = c.getItem(i);
+      if (!it?.isStackableWith(proto) || it.amount >= it.maxAmount) continue;
+      const n = Math.min(left, it.maxAmount - it.amount);
+      it.amount += n;
+      c.setItem(i, it);
+      left -= n;
+    }
+    for (let i = 0; i < limit && left > 0; i++) {
+      if (c.getItem(i)) continue;
+      const n = Math.min(left, proto.maxAmount);
+      c.setItem(i, new ItemStack(id, n));
+      left -= n;
+    }
+    if (left > 0) rest[id] = left;
+  }
+  if (shown.has(player.id)) saveVault(player);
+  else closeVault(player);
+  return rest;
+}
+
+async function load(player) {
   const existing = sessions.get(player.id);
   if (existing?.entity.isValid) {
     const c = existing.entity.getComponent("minecraft:inventory")?.container;
@@ -147,6 +190,7 @@ export function saveVault(player) {
 
 /** Saves and removes the vault entity. */
 export function closeVault(player) {
+  shown.delete(player.id);
   const s = sessions.get(player.id);
   if (!s) return;
   saveVault(player);
@@ -157,6 +201,7 @@ export function closeVault(player) {
 }
 
 world.beforeEvents.playerLeave.subscribe(({ player }) => {
+  shown.delete(player.id);
   const s = sessions.get(player.id);
   if (!s) return;
   sessions.delete(player.id);

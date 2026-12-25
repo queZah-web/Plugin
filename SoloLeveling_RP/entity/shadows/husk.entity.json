@@ -20,6 +20,8 @@
         "rise": "animation.sl.army.rise",
         "hit_a": "animation.sl.army.reapR_fast",
         "hit_b": "animation.sl.army.chop_fast",
+        "work": "animation.sl.army.human_work",
+        "pick": "animation.sl.army.human_pick",
         "fight": "controller.animation.sl.army.fight"
       },
       "scripts": {
@@ -36,7 +38,7 @@
           "variable.step = query.modified_distance_moved * 38.17;",
           "variable.mv = math.min(1.0, query.modified_move_speed);",
           "variable.breath = query.life_time * 80.0;",
-          "variable.calm = (variable.attack_time > 0.0 || query.is_delayed_attacking) ? 0.2 : 1.0;"
+          "variable.calm = ((variable.attack_time > 0.0 || query.is_delayed_attacking) || query.property('sl:work') > 0) ? 0.2 : 1.0;"
         ],
         "animate": [
           "walk",

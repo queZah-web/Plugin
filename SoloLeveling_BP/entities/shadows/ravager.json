@@ -4,7 +4,18 @@
     "description": {
       "identifier": "sl:shadow_ravager",
       "is_spawnable": false,
-      "is_summonable": true
+      "is_summonable": true,
+      "properties": {
+        "sl:work": {
+          "type": "int",
+          "range": [
+            0,
+            2
+          ],
+          "default": 0,
+          "client_sync": true
+        }
+      }
     },
     "components": {
       "minecraft:type_family": {
@@ -165,6 +176,27 @@
         "attack_duration": 1.0,
         "hit_delay_pct": 0.4,
         "reach_multiplier": 1.6
+      },
+      "minecraft:variable_max_auto_step": {
+        "base_value": 1.0625,
+        "controlled_value": 1.0625,
+        "jump_prevented_value": 0.5625
+      },
+      "minecraft:interact": {
+        "interactions": [
+          {
+            "interact_text": "action.interact.sl_shadow",
+            "on_interact": {
+              "event": "sl:noop",
+              "target": "self",
+              "filters": {
+                "test": "is_family",
+                "subject": "other",
+                "value": "player"
+              }
+            }
+          }
+        ]
       }
     },
     "component_groups": {
@@ -260,7 +292,8 @@
             "sl:pvp"
           ]
         }
-      }
+      },
+      "sl:noop": {}
     }
   }
 }

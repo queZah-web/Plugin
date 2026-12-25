@@ -1,4 +1,4 @@
-// SHADOWS tab: Army Management. Layout "sl:army|" (index map in tools/gen_ui.py).
+// SHADOWS tab: Army Management. Layout "sl:troops|" (index map in tools/gen_ui.py).
 // Tapping a shadow card opens its Shadow Profile (ui/shadow_screen.js).
 import {
   activeCount, activeLimitOf, arise, armyCapOf, callAll, corpsesNear, dismissAll, entityOf, orderAll, regenLeft, summonAll, summonedList,
@@ -10,6 +10,8 @@ import {
 } from "../army/types.js";
 import { maxMp } from "../config.js";
 import { getData } from "../data.js";
+import { healAll } from "../army/give.js";
+import { workMenu } from "./work_screen.js";
 import { barTex, BLANK, SystemForm } from "./form.js";
 import { frame } from "./frame.js";
 
@@ -39,7 +41,7 @@ export async function armyScreen(player) {
   const again = () => "shadows";
   const toast = (msg) => player.onScreenDisplay.setActionBar(msg);
 
-  const form = new SystemForm("army", "SHADOW ARMY");
+  const form = new SystemForm("troops", "SHADOW ARMY");
   frame(form, player, "shadows");
   const act = activeCount(player);
   form.display(7, `§dARMY §f${list.length}/${cap}   §bACTIVE §f${act}/${lim}`);
@@ -80,7 +82,6 @@ export async function armyScreen(player) {
       `§cAttack: §7${MODE_INFO[mode]}`,
       `§5ARISE: §7sneak + use the Gem on a kill §8(${ARISE_MP} MP)`,
       "§7Tap a shadow for its profile.",
-      "§8Slots: +1 / 2 levels. Active: +1 / 10 INT.",
     ].join("\n"),
   );
   form.slot(33, `ATK: §e${modeLabel(player)}`, BLANK, async () => {
@@ -98,6 +99,14 @@ export async function armyScreen(player) {
     toast(n ? (guarding ? `§a${n} shadows follow you` : `§e${n} shadows guard their spot`) : "§7No summoned shadows");
     return again();
   }, guarding ? "§aOrder: Follow me (all)" : "§eOrder: Stay here (all)");
+
+  const busy = summonedList(player).filter(([s]) => s.work).length;
+  form.slot(35, busy ? `WORK: §e${busy} busy` : "WORK", BLANK, async () => ((await workMenu(player)), again()), "§bWork: gather resources");
+  form.slot(36, "§aHEAL ALL", BLANK, () => {
+    const { hurt, healed } = healAll(player);
+    toast(!hurt ? "§7No summoned shadow is hurt" : healed ? `§a${healed}/${hurt} shadows healed` : "§9Not enough MP to heal");
+    return again();
+  }, "§aHeal all shadows (MP)");
 
   const souls = corpsesNear(player).length;
   form.slot(32, souls ? `§d§lARISE §r§f(${souls} soul${souls > 1 ? "s" : ""})` : "§7ARISE - no soul nearby", BLANK, () => {

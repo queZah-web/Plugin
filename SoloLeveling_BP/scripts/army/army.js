@@ -20,6 +20,10 @@ import {
   shadowXpToNext, TRAIN_MP,
 } from "./types.js";
 import { notify } from "../ui/notice.js";
+import { autoHeal, healCost, heartsAt } from "./give.js";
+import { roomNear } from "./space.js";
+import { sheathe, unpackItem } from "./tools.js";
+import { endWork, shadowStep } from "./work.js";
 
 /** @typedef {import("../data.js").ShadowRecord} ShadowRecord */
 
@@ -33,6 +37,8 @@ const meta = new Map();
 const charges = new Map();
 /** Shadow creeper entity.id -> tick of its last fuse (cooldown). */
 const fuses = new Map();
+/** Shadow entity.id -> tick it was last hurt. */
+const hurtAt = new Map();
 
 const activeOf = (player) => {
   let m = active.get(player.id);
@@ -67,10 +73,22 @@ export const activeCount = (player) => [...activeOf(player).values()].filter((e)
 export const regenLeft = (s) => Math.max(0, Math.ceil((s.deadUntil - Date.now()) / 1000));
 
 // ---------------------------------------------------------------- summon / dismiss
-function nearOwner(player, spread = 2.5) {
-  const a = Math.random() * Math.PI * 2;
-  const l = player.location;
-  return { x: l.x + Math.cos(a) * spread, y: l.y + 0.2, z: l.z + Math.sin(a) * spread };
+/** A free spot beside the owner (never inside a wall). */
+const nearOwner = (player) => roomNear(player.dimension, player.location);
+
+/** Brings a shadow to its owner: it sinks and rises next to them. */
+function recall(player, e) {
+  const to = nearOwner(player);
+  if (e.dimension.id === player.dimension.id) shadowStep(e, to);
+  else e.teleport(to, { dimension: player.dimension });
+}
+
+/** Name tag: rank, name, level, and HP while it is hurt. */
+function tagOf(s, e) {
+  const h = e.getComponent("minecraft:health");
+  if (!h || h.currentValue >= h.effectiveMax * 0.95) return shadowName(s);
+  const r = h.currentValue / h.effectiveMax;
+  return `${shadowName(s)}\n${r > 0.6 ? "§a" : r > 0.3 ? "§e" : "§c"}HP ${Math.ceil(h.currentValue)}/${Math.round(h.effectiveMax)}`;
 }
 
 /** Links a shadow entity to its owner and record. */
@@ -87,6 +105,9 @@ function register(player, s, e) {
   meta.set(e.id, { playerId: player.id, sid: s.id });
   if (s.type === "creeper") charges.set(e.id, creeperCharges(s));
   delete s.guard; // a (re)summoned shadow comes back to its owner
+  delete s.work;
+  delete s.shown;
+  if (s.stow !== undefined) sheathe(e, s); // it fell or left while holding a tool
   applyMode(e, effectiveMode(player, s));
   applyOrder(e, s);
   applyStats(e, s);
@@ -201,10 +222,11 @@ export function setOrder(player, sid, order) {
   const s = findRecord(player, sid);
   const e = entityOf(player, sid);
   if (!s || !e) return false;
+  endWork(player, s, e);
   if (order === "STAY") s.guard = { x: e.location.x, y: e.location.y, z: e.location.z, dim: e.dimension.id };
   else {
     delete s.guard;
-    e.teleport(nearOwner(player), { dimension: player.dimension });
+    recall(player, e);
   }
   applyOrder(e, s);
   markDirty(player);
@@ -237,7 +259,10 @@ function sinkAway(e) {
 export async function dismiss(player, sid) {
   const e = activeOf(player).get(sid);
   const s = findRecord(player, sid);
-  if (e?.isValid && s) await saveShadow(player, s, e);
+  if (e?.isValid && s) {
+    endWork(player, s, e);
+    await saveShadow(player, s, e);
+  }
   activeOf(player).delete(sid);
   if (e?.isValid) {
     meta.delete(e.id);
@@ -253,7 +278,9 @@ export async function dismissAll(player) {
 export async function saveActive(player, sid) {
   const e = entityOf(player, sid);
   const s = findRecord(player, sid);
-  return e && s ? saveShadow(player, s, e) : false;
+  if (!e || !s) return false;
+  sheathe(e, s); // never save a borrowed tool as its weapon
+  return saveShadow(player, s, e);
 }
 
 /** Summons the strongest available shadows until MP or the limit runs out. */
@@ -276,12 +303,13 @@ export function callAll(player) {
   for (const [sid, e] of activeOf(player)) {
     if (!e.isValid) continue;
     const rec = findRecord(player, sid);
+    if (rec) endWork(player, rec, e); // CALL also cancels work and STAY orders
     if (rec?.guard) {
-      delete rec.guard; // CALL also cancels a STAY order
+      delete rec.guard;
       applyOrder(e, rec);
       markDirty(player);
     }
-    e.teleport(nearOwner(player), { dimension: player.dimension });
+    recall(player, e);
     n++;
   }
   return n;
@@ -305,11 +333,13 @@ export function release(player, sid) {
   const e0 = entityOf(player, sid);
   if (rec0 && !e0 && wornGear(rec0).length) return "Summon it first to take its gear back.";
   if (rec0 && e0) {
+    endWork(player, rec0, e0);
     for (const gs of GEAR_SLOTS) {
       const g = gearInfo(e0, rec0, gs);
       if (g && !g.construct) giveItem(player, g.item ?? new ItemStack(g.id, 1));
     }
   }
+  for (const r of Object.values(rec0?.tools ?? {})) giveItem(player, unpackItem(r));
   if (rec0?.food) {
     let n = rec0.food.count;
     const max = new ItemStack(rec0.food.id, 1).maxAmount;
@@ -346,7 +376,8 @@ export function feed(player, sid) {
   const d = getData(player);
   const s = findRecord(player, sid);
   if (!s) return "Shadow not found.";
-  if (d.mp < FEED_MP) return `Not enough MP (${FEED_MP} needed).`;
+  const cost = regenLeft(s) > 0 ? FEED_MP : healCost(entityOf(player, sid));
+  if (d.mp < cost) return `Not enough MP (${cost} needed).`;
   if (regenLeft(s) > 0) {
     s.deadUntil = 0;
   } else {
@@ -355,8 +386,9 @@ export function feed(player, sid) {
     if (!h) return "Summon the shadow first, or feed it while it regenerates.";
     if (h.currentValue >= h.effectiveMax) return `${s.name} is already at full health.`;
     h.setCurrentValue(h.effectiveMax);
+    heartsAt(e);
   }
-  d.mp -= FEED_MP;
+  d.mp -= cost;
   markDirty(player);
   return undefined;
 }
@@ -726,6 +758,7 @@ addDamageHook((ev) => {
 
 function useTotem(owner, s, e, where) {
   if (!e.isValid) return;
+  if (where !== "pouch") sheathe(e, s);
   if (where === "pouch") s.totem = Math.max(0, (s.totem ?? 1) - 1);
   else setGear(e, s, GEAR_SLOTS[where === "offhand" ? 5 : 4], undefined);
   markDirty(owner);
@@ -762,6 +795,7 @@ const SKILL_EFFECTS = {
 
 world.afterEvents.entityHurt.subscribe(({ damageSource, hurtEntity }) => {
   const attacker = damageSource.damagingEntity;
+  if (attacker && attacker.typeId !== "sl:work_marker" && meta.has(hurtEntity.id)) hurtAt.set(hurtEntity.id, system.currentTick);
   if (!attacker || !hurtEntity.isValid) return;
   const m = meta.get(attacker.id);
   if (!m || hurtEntity.id === m.playerId || meta.has(hurtEntity.id)) return;
@@ -878,17 +912,24 @@ system.runInterval(() => {
           // STAY order: keep near the guarded spot.
           const g = rec.guard;
           if (e.dimension.id === g.dim && dist2(e.location, g) > 10 * 10) e.teleport({ x: g.x, y: g.y, z: g.z });
-        } else {
+        } else if (!rec?.work) {
           const far = e.dimension.id !== player.dimension.id || dist2(e.location, player.location) > 24 * 24;
-          if (far) e.teleport(nearOwner(player), { dimension: player.dimension });
+          if (far) recall(player, e);
         }
         const h = e.getComponent("minecraft:health");
         if (h && h.currentValue < h.effectiveMax) {
-          const rate = 0.02 + (rec ? statOf(rec, "regen") : 0) * 0.002;
+          // Three times faster once it has been out of danger for 8 seconds.
+          const calm = system.currentTick - (hurtAt.get(e.id) ?? -999) > 160 ? 3 : 1;
+          const rate = (0.02 + (rec ? statOf(rec, "regen") : 0) * 0.002) * calm;
           h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + h.effectiveMax * rate));
         }
         if (rec) applyStats(e, rec);
-        if (h) autoEat(player, sid, e, h);
+        if (h) {
+          autoEat(player, sid, e, h);
+          autoHeal(player, e, h);
+        }
+        const tag = rec && tagOf(rec, e);
+        if (tag && e.nameTag !== tag) e.nameTag = tag;
       } catch {}
     }
   }
@@ -905,6 +946,7 @@ system.runInterval(() => {
     } catch {}
   }
   if (++sweep % 10 !== 0) return;
+  for (const id of hurtAt.keys()) if (!meta.has(id)) hurtAt.delete(id);
   for (const id of DIMENSIONS) {
     try {
       for (const e of world.getDimension(id).getEntities({ families: ["sl_shadow"] })) {

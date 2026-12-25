@@ -145,7 +145,22 @@ def animations():
         L, h = (HEAVY[name][0], round(HEAVY[name][0] * HEAVY[name][1], 3)) if name in HEAVY else FAST
         for m in ms:
             out[f"{m}_{'heavy' if name in HEAVY else 'fast'}" + (f"_{name}" if name in SOUND else "")] = attack(m, L, h, name in SOUND)
+    # working: the same blow again and again / bending down to the ground
+    for kind, m in WORK.items():
+        a = attack(m, .8, .4)
+        a["bones"].pop("slash", None); a.pop("timeline", None); a["loop"] = True
+        out[f"{kind}_work"] = a
+    bend = lambda t: {"0.0": [0, 0, 0], "0.2": t, "0.55": t, "0.8": [0, 0, 0]}
+    out["human_pick"] = {"animation_length": .8, "loop": True, "bones": {
+        "root": {"position": bend([0, -4, 0])}, "body": {"rotation": bend([42, 0, 0])}, "head": {"rotation": bend([-14, 0, 0])},
+        "rightArm": {"rotation": bend([-62, 0, 0])}, "leftArm": {"rotation": bend([-30, 0, 0])}, "rightForearm": {"rotation": bend([-14, 0, 0])},
+        "rightLeg": {"rotation": bend([-46, 0, 0])}, "rightShin": {"rotation": bend([74, 0, 0])}, "leftLeg": {"rotation": bend([-10, 0, 0])}, "leftShin": {"rotation": bend([52, 0, 0])}}}
+    out["beast_pick"] = {"animation_length": .8, "loop": True, "bones": {"head": {"rotation": bend([34, 0, 0])}, "jaw": {"rotation": bend([26, 0, 0])}, "body": {"rotation": bend([6, 0, 0])}}}
     return {"format_version": "1.8.0", "animations": {A + k: v for k, v in out.items()}}
+
+
+WORK = {"human": "chop", "beast": "bite", "bear": "maul", "spider": "impale", "crawler": "headbutt"}
+BUSY = "query.property('sl:work')"
 
 
 def controllers():
@@ -154,9 +169,14 @@ def controllers():
     base = {"rise": {"animations": ["rise"], "transitions": [{"ready": "query.all_animations_finished"}]},
             "ready": {**clear, "transitions": [{"first": ACTIVE}]}, "first": hit("ready_b", "hit_a"),
             "ready_b": {**clear, "transitions": [{"second": ACTIVE}]}, "second": hit("ready", "hit_b")}
+    # working comes first; a new job starts from the calm state
+    for r in ("ready", "ready_b"): base[r]["transitions"] = [{"work": f"{BUSY} == 1"}, {"pick": f"{BUSY} == 2"}, *base[r]["transitions"]]
+    for r in ("first", "second"): base[r]["transitions"].insert(0, {"ready": f"{BUSY} > 0"})
+    base["work"] = {"animations": ["work"], "transitions": [{"ready": f"{BUSY} != 1"}], "blend_transition": .12}
+    base["pick"] = {"animations": ["pick"], "transitions": [{"ready": f"{BUSY} != 2"}], "blend_transition": .12}
     aim = "query.facing_target_to_range_attack"
     bow = {**base, "aim": {"animations": ["aim"], "transitions": [{"ready": f"!{aim}"}], "blend_transition": .2}}
-    for r in ("ready", "ready_b"): bow[r] = {**bow[r], "transitions": [{"aim": aim}, *bow[r]["transitions"]]}
+    for r in ("ready", "ready_b"): bow[r] = {**bow[r], "transitions": [*bow[r]["transitions"][:2], {"aim": aim}, *bow[r]["transitions"][2:]]}
     return {"format_version": "1.10.0", "animation_controllers": {C + "fight": {"initial_state": "rise", "states": base}, C + "archer": {"initial_state": "rise", "states": bow}}}
 
 
@@ -176,6 +196,7 @@ def client_entity(name, m):
     sfx = ("_heavy" if name in HEAVY else "_fast") + (f"_{name}" if name in SOUND else "")
     a, b = MOVES[name]
     anims = {"walk": A + kind + "_walk", "idle": A + kind + "_idle", "aura": A + "aura", "look": "animation.sl.look_at_target", "rise": A + "rise", "hit_a": A + a + sfx, "hit_b": A + b + sfx,
+             "work": A + ("bear" if name == "ravager" else kind) + "_work", "pick": A + ("human" if kind == "human" else "beast") + "_pick",
              "fight": C + ("archer" if name in ARCHERS else "fight")}
     run = ["walk", "idle", "aura", "look", "fight"]
     if name in ARCHERS: anims.update(aim=A + "aim", bow=A + "bow"); run.insert(3, "bow")
@@ -183,7 +204,7 @@ def client_entity(name, m):
     d = {"identifier": f"sl:shadow_{name}", "materials": {"default": "entity_alphatest"}, "textures": {"default": f"textures/sl/army/{name}"}, "geometry": {"default": f"geometry.sl.s_{name}"},
          "animations": anims, "scripts": {
              "initialize": ["variable.slash = 0.0;", "variable.calm = 1.0;"] + [f"variable.{k} = {float(x)};" for k, x in v.items() if k != "rate"],
-             "pre_animation": [f"variable.step = query.modified_distance_moved * {v['rate']};", "variable.mv = math.min(1.0, query.modified_move_speed);", "variable.breath = query.life_time * 80.0;", f"variable.calm = {ACTIVE} ? 0.2 : 1.0;"],
+             "pre_animation": [f"variable.step = query.modified_distance_moved * {v['rate']};", "variable.mv = math.min(1.0, query.modified_move_speed);", "variable.breath = query.life_time * 80.0;", f"variable.calm = ({ACTIVE} || {BUSY} > 0) ? 0.2 : 1.0;"],
              "animate": run},
          "render_controllers": ["controller.render.sl_army"], "enable_attachables": True}
     if name in SOUND: d["sound_effects"] = {"swing": SOUND[name]}

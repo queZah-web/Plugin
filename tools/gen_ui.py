@@ -9,8 +9,9 @@ Every element of a layout is a form button at a fixed index. Index maps:
   profile 7-11 stats, 12-14 HP/MP/fatigue, 15 distribute, 16 settings, 17 rank emblem
   quest  7 title, 8-11 tasks (text+bar), 12-15 check boxes, 16-19 counters, 20 claim
   vault  7,8,65 sub-tabs, 9 capacity, 10-12 pager, 13-15 filter/sort/stack, 16-18 actions, 19 icon, 20-64 grid
-  army   7 head, 9 name, 10-12 pager, 13-15 actions, 19 picture, 20-27 cards, 28-29 bars, 32-34 actions
-  shadow 7,16-18,30,31 actions, 9 name, 19 picture, 28-29 bars, 33-38,76,77 gear, 39 hint, 40-75 bag, 78-80 orders
+  army   7 head, 9 name, 10-12 pager, 13-15 actions, 19 picture, 20-27 cards, 28-29 bars, 32-34 actions (also shop, skills, gates)
+  troops army + 35-36 actions (the Shadow Army itself)
+  shadow 7,16-18,30,31 actions, 9 name, 19 picture, 28-29 bars, 33-38,76,77 gear, 39 hint, 40-75 bag, 78-81 orders, 82-85 tools
   slq    0 close, 1-4 skills, 5 MP bar
 """
 import json, os
@@ -201,7 +202,7 @@ def title_label(prefixes, **kw):
     return e
 
 
-LAYOUTS = ["profile", "quest", "list", "vault", "army", "shadow"]
+LAYOUTS = ["profile", "quest", "list", "vault", "army", "troops", "shadow"]
 
 
 def close(size=(18, 18)):
@@ -301,7 +302,7 @@ def cards():
     return col([194, 96], rows[0], gap(h=2), rows[1])
 
 
-def army():
+def army(extra=False):
     left = col([194, "100%"], ("head", heading(7)), gap(h=2), ("cards", cards()), gap(h=2),
                ("pager", row(["100%", 15], ("prev", button(10, [40, 15], scale=1.0)), gap(2), ("page", panel(["fill", 15], ("txt", btext(11, 0.85)), i=11)), gap(2), ("next", button(12, [40, 15], scale=1.0)))),
                gap(h=2), ("acts", row(["100%", 17], button(13, [66, 17]), gap(2), button(14, [56, 17]), gap(2), button(15, ["fill", 17]))))
@@ -309,26 +310,27 @@ def army():
                   ("top", row(["100%", 32], ("pic", picture(19, 32, 28)), gap(4), ("bars", col(["fill", 32], bar(28), gap(h=4), bar(29))))), gap(h=3),
                   body(0.75), gap(h=2),
                   ("r1", row(["100%", 17], button(33, ["56%", 17], "primary", 0.75), gap(2), button(34, ["fill", 17], scale=0.75))), gap(h=2),
+                  *([] if not extra else [("r2", row(["100%", 17], button(35, ["56%", 17], scale=0.75), gap(2), button(36, ["fill", 17], scale=0.75))), gap(h=2)]),
                   ("a32", button(32, ["100%", 17], scale=0.75)))
     return row(["100%", "100%"], ("left", left), gap(4), ("right", right))
 
 
 def shadow():
-    left = glass([120, "100%"], ("name", heading(9)), gap(h=2),
+    left = glass([116, "100%"], ("name", heading(9)), gap(h=2),
                  ("top", row(["100%", 32], ("pic", picture(19, 32, 28)), gap(3), ("bars", col(["fill", 32], bar(28, scale=0.7), gap(h=4), bar(29, scale=0.7))))), gap(h=3),
                  body(0.7), gap(h=2),
                  ("r1", row(["100%", 16], button(16, ["35%", 16], "primary", 0.7), gap(2), button(17, ["28%", 16], scale=0.7), gap(2), button(18, ["fill", 16], scale=0.7))), gap(h=2),
                  ("r2", row(["100%", 16], button(7, ["29%", 16], scale=0.7), gap(2), button(30, ["36%", 16], scale=0.7), gap(2), button(31, ["fill", 16], "danger", 0.7))), pad=3)
-    names = [("HELMET", "CHEST"), ("LEGS", "BOOTS"), ("WEAPON", "OFFHAND"), ("FOOD", "TOTEM")]
-    idx = [(33, 34), (35, 36), (37, 38), (76, 77)]
+    names = [("HELMET", "CHEST", "AXE"), ("LEGS", "BOOTS", "PICK"), ("WEAPON", "SHIELD", "SHOVEL"), ("FOOD", "TOTEM", "HOE")]
+    idx = [(33, 34, 82), (35, 36, 83), (37, 38, 84), (76, 77, 85)]
     gear = []
-    for (a, b), (na, nb) in zip(idx, names):
-        gear += [row([56, 23], (f"g{a}", slot(a, 23, 18)), gap(10), (f"g{b}", slot(b, 23, 18)), offset=[0, 0]),
-                 row([56, 8], panel([28, 8], label(na, 0.5, ICE, offset=[-2, 0])), panel([28, 8], label(nb, 0.5, ICE, offset=[2, 0])))]
-    mid = glass([64, "100%"], ("h", section("GEAR")), gap(h=1), *gear, pad=4)
+    for ids, ns in zip(idx, names):
+        gear += [row([62, 20], *[x for k, i in enumerate(ids) for x in ([gap(1)] if k else []) + [(f"g{i}", slot(i, 20, 16))]]),
+                 row([62, 9], *[panel([20.6, 9], label(n, 0.45, ICE)) for n in ns])]
+    mid = glass([68, "100%"], ("h", section("GEAR")), gap(h=1), *gear, pad=3)
     right = glass(["fill", "100%"], ("h", section("INVENTORY")), gap(h=2), ("grid", grid(40, 9, 4)), gap(h=2),
                   ("r1", row(["100%", 15], button(78, ["56%", 15], scale=0.7), gap(2), button(79, ["fill", 15], scale=0.7))), gap(h=1),
-                  ("a80", button(80, ["100%", 15], "gold", 0.7)), gap(h=1), ("hint", panel(["100%", "fill"], ("t", btext(39, 0.6, "left_middle")), i=39)), pad=3)
+                  ("r2", row(["100%", 15], button(81, ["44%", 15], "primary", 0.7), gap(2), button(80, ["fill", 15], "gold", 0.7))), gap(h=1), ("hint", panel(["100%", "fill"], ("t", btext(39, 0.6, "left_middle")), i=39)), pad=3)
     return row(["100%", "100%"], ("left", left), gap(2), ("mid", mid), gap(2), ("right", right))
 
 
@@ -425,7 +427,7 @@ def option_item(h, icon, scale):
 
 def sl_ui():
     ui = {"namespace": "sl_ui", "screen": screen(), "popup": popup(), "quick": quick(), "modal": modal(),
-          "profile_content": profile(), "quest_content": quest(), "list_content": listing(), "vault_content": vault(), "army_content": army(), "shadow_content": shadow(),
+          "profile_content": profile(), "quest_content": quest(), "list_content": listing(), "vault_content": vault(), "army_content": army(), "troops_content": army(True), "shadow_content": shadow(),
           "option": option_item(20, 13, 0.85), "option_big": option_item(24, 16, 0.9), "option_list": option_list("option"), "option_big_list": option_list("option_big"),
           "popup_scroll": {"type": "stack_panel", "orientation": "vertical", "size": ["100%", "100%c"], "collection_name": COL,
                            "controls": [{"text": text_block(0.9)}, {"gap": gap(h=5)}, {"list@sl_ui.option_big_list": {}}]}}

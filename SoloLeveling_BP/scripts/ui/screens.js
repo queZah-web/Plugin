@@ -100,6 +100,8 @@ async function settingsScreen(player) {
       "",
       "§bHUD§7: shows HP, MP, Level, XP and Fatigue above the hotbar.",
       "",
+      "§bAuto-heal§7: shadows below 35%% HP are healed with your MP (you keep at least 30%% MP).",
+      "",
       "§7Open the System anytime with §f/system §7or by using the §5System Gem§7.",
     ].join("\n"),
   );
@@ -112,6 +114,11 @@ async function settingsScreen(player) {
     d.hud = !d.hud;
     markDirty(player);
     if (!d.hud) player.onScreenDisplay.setActionBar(" ");
+    return "settings";
+  });
+  form.button(`Auto-heal shadows: ${d.autoHeal ? "§aON" : "§cOFF"}`, icon("vit"), () => {
+    d.autoHeal = !d.autoHeal;
+    markDirty(player);
     return "settings";
   });
   form.button("§bBack to Status", icon("back"), () => "profile");

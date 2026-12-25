@@ -5,6 +5,7 @@
 // the last punished hunter leaves it.
 import { BlockVolume, GameMode, Player, system, world } from "@minecraft/server";
 import { getData, markDirty } from "../data.js";
+import { protectedZones } from "../state.js";
 import { addXp, flash } from "../stats.js";
 import { credit } from "../progression.js";
 import { notify } from "../ui/notice.js";
@@ -320,6 +321,7 @@ world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
 });
 
 // The arena can't be broken or used.
+protectedZones.push((loc, dimId) => zoneState !== "idle" && inZone(loc, dimId));
 world.beforeEvents.playerBreakBlock.subscribe((ev) => {
   if (zoneState !== "idle" && inZone(ev.block.location, ev.block.dimension.id)) ev.cancel = true;
 });

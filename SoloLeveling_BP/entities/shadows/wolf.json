@@ -4,7 +4,18 @@
     "description": {
       "identifier": "sl:shadow_wolf",
       "is_spawnable": false,
-      "is_summonable": true
+      "is_summonable": true,
+      "properties": {
+        "sl:work": {
+          "type": "int",
+          "range": [
+            0,
+            2
+          ],
+          "default": 0,
+          "client_sync": true
+        }
+      }
     },
     "components": {
       "minecraft:type_family": {
@@ -162,6 +173,27 @@
         "priority": 3,
         "speed_multiplier": 1.3,
         "track_target": true
+      },
+      "minecraft:variable_max_auto_step": {
+        "base_value": 1.0625,
+        "controlled_value": 1.0625,
+        "jump_prevented_value": 0.5625
+      },
+      "minecraft:interact": {
+        "interactions": [
+          {
+            "interact_text": "action.interact.sl_shadow",
+            "on_interact": {
+              "event": "sl:noop",
+              "target": "self",
+              "filters": {
+                "test": "is_family",
+                "subject": "other",
+                "value": "player"
+              }
+            }
+          }
+        ]
       }
     },
     "component_groups": {
@@ -257,7 +289,8 @@
             "sl:pvp"
           ]
         }
-      }
+      },
+      "sl:noop": {}
     }
   }
 }

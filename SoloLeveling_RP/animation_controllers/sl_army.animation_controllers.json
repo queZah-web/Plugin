@@ -21,6 +21,12 @@
      "blend_transition": 0.1,
      "transitions": [
       {
+       "work": "query.property('sl:work') == 1"
+      },
+      {
+       "pick": "query.property('sl:work') == 2"
+      },
+      {
        "first": "(variable.attack_time > 0.0 || query.is_delayed_attacking)"
       }
      ]
@@ -30,6 +36,9 @@
       "hit_a"
      ],
      "transitions": [
+      {
+       "ready": "query.property('sl:work') > 0"
+      },
       {
        "ready_b": "query.all_animations_finished && !(variable.attack_time > 0.0 || query.is_delayed_attacking)"
       }
@@ -43,6 +52,12 @@
      "blend_transition": 0.1,
      "transitions": [
       {
+       "work": "query.property('sl:work') == 1"
+      },
+      {
+       "pick": "query.property('sl:work') == 2"
+      },
+      {
        "second": "(variable.attack_time > 0.0 || query.is_delayed_attacking)"
       }
      ]
@@ -53,10 +68,35 @@
      ],
      "transitions": [
       {
+       "ready": "query.property('sl:work') > 0"
+      },
+      {
        "ready": "query.all_animations_finished && !(variable.attack_time > 0.0 || query.is_delayed_attacking)"
       }
      ],
      "blend_transition": 0.08
+    },
+    "work": {
+     "animations": [
+      "work"
+     ],
+     "transitions": [
+      {
+       "ready": "query.property('sl:work') != 1"
+      }
+     ],
+     "blend_transition": 0.12
+    },
+    "pick": {
+     "animations": [
+      "pick"
+     ],
+     "transitions": [
+      {
+       "ready": "query.property('sl:work') != 2"
+      }
+     ],
+     "blend_transition": 0.12
     }
    }
   },
@@ -80,6 +120,12 @@
      "blend_transition": 0.1,
      "transitions": [
       {
+       "work": "query.property('sl:work') == 1"
+      },
+      {
+       "pick": "query.property('sl:work') == 2"
+      },
+      {
        "aim": "query.facing_target_to_range_attack"
       },
       {
@@ -93,6 +139,9 @@
      ],
      "transitions": [
       {
+       "ready": "query.property('sl:work') > 0"
+      },
+      {
        "ready_b": "query.all_animations_finished && !(variable.attack_time > 0.0 || query.is_delayed_attacking)"
       }
      ],
@@ -104,6 +153,12 @@
      ],
      "blend_transition": 0.1,
      "transitions": [
+      {
+       "work": "query.property('sl:work') == 1"
+      },
+      {
+       "pick": "query.property('sl:work') == 2"
+      },
       {
        "aim": "query.facing_target_to_range_attack"
       },
@@ -118,10 +173,35 @@
      ],
      "transitions": [
       {
+       "ready": "query.property('sl:work') > 0"
+      },
+      {
        "ready": "query.all_animations_finished && !(variable.attack_time > 0.0 || query.is_delayed_attacking)"
       }
      ],
      "blend_transition": 0.08
+    },
+    "work": {
+     "animations": [
+      "work"
+     ],
+     "transitions": [
+      {
+       "ready": "query.property('sl:work') != 1"
+      }
+     ],
+     "blend_transition": 0.12
+    },
+    "pick": {
+     "animations": [
+      "pick"
+     ],
+     "transitions": [
+      {
+       "ready": "query.property('sl:work') != 2"
+      }
+     ],
+     "blend_transition": 0.12
     },
     "aim": {
      "animations": [

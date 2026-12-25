@@ -17,6 +17,7 @@ import { fillBox, permOf, applyOps } from "./blocks.js";
 import { bossSpot, CELL, cellBox, designRoom, exitSpot, isCombat, makePlan, sealOf, vaultBarsOf, Y_HI } from "./plan.js";
 import { fillChest } from "./loot.js";
 import { getData, markDirty } from "../data.js";
+import { protectedZones } from "../state.js";
 import { addXp, flash } from "../stats.js";
 import { addGold } from "../economy.js";
 import { bonusOf } from "../classes.js";
@@ -633,6 +634,7 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
 // Dungeons can't be broken (chests can still be opened).
 const protectedAt = (loc, dimId) =>
   dimId === "minecraft:overworld" && [...instances.values()].some((inst) => inDungeon(inst, loc));
+protectedZones.push(protectedAt);
 world.beforeEvents.playerBreakBlock.subscribe((ev) => {
   if (protectedAt(ev.block.location, ev.block.dimension.id)) ev.cancel = true;
 });

@@ -1,0 +1,29 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.sl_shadow": {
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "overlay_color": {
+        "r": "0.12",
+        "g": "0.03",
+        "b": "0.32",
+        "a": "0.6"
+      },
+      "ignore_lighting": true,
+      "is_hurt_color": {
+        "r": "0.5",
+        "g": "0.2",
+        "b": "1.0",
+        "a": "0.5"
+      }
+    }
+  }
+}

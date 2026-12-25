@@ -184,6 +184,9 @@ I().rows(5, [(4, 11), (3, 12), (2, 13), (2, 13), (3, 12), (4, 11)], "bloom", 4).
 I().rows(5, [(3, 12), (2, 13), (2, 13), (2, 13), (3, 12)], "rope", 2).line(3, 7, 12, 6, "bark", 2).line(4, 9, 11, 8, "bark", 3).px(5, 5, "brine", 5).px(9, 6, "brine", 5).px(7, 8, "brine", 4).px(11, 7, "brine", 5).rows(10, [(4, 11)], "bark", 1).done("kelp_cake")
 
 
+I().line(2, 11, 5, 8, "verdi", 3, 2).line(5, 8, 8, 9, "verdi", 3, 2).line(8, 9, 11, 6, "verdi", 4, 2).line(11, 6, 12, 3, "verdi", 4, 2).px(13, 3, "tar", 1).px(12, 2, "verdi", 5).px(3, 12, "rope", 3).px(6, 10, "rope", 4).px(9, 10, "rope", 4).done("mud_eel")
+
+
 # --- guns: drawn flat as (from, to, bottom, top, ramp, value) along the barrel, then laid on the diagonal
 def gun(name, parts):
     im, c = Image.new("RGBA", (32, 32)), .7071

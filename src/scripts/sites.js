@@ -1,6 +1,6 @@
 // Big landmarks: where they stand, how they are raised, restocked and manned.
 import { world, system, BlockPermutation, BlockTypes } from "@minecraft/server";
-import { SITE } from "./config.js";
+import { CHARTER, SITE } from "./config.js";
 import { SITES } from "./plans.js";
 import { claimAt } from "./claims.js";
 import { mapCentre, mapHalf } from "./edge.js";
@@ -17,17 +17,25 @@ export function site(gx, gz) {
 }
 const put = (gx, gz, s) => { cache.set(skey(gx, gz), s); save(world, skey(gx, gz), s); };
 
-/** The squares around spawn always hold one of each; further out it is up to the seed. */
+/** The chartered squares are the same in every world; what lies beyond them is up to the seed. */
 export function kindAt(gx, gz) {
-  const near = { "0,0": undefined, "1,0": "lighthouse", "0,1": "drydock", "-1,0": "brineworks", "0,-1": "lighthouse" };
-  const k = `${gx},${gz}`;
-  if (k in near) return near[k];
+  if (Math.abs(gx) <= 2 && Math.abs(gz) <= 2) return CHARTER[gz + 2][gx + 2];
   const x = rng(mapSeed(), gx, gz, 303)();
   return x < 0.4 ? "lighthouse" : x < 0.7 ? "drydock" : "brineworks";
 }
+/** Squares of the charter that hold one kind. */
+export function squaresOf(kind) {
+  const out = [];
+  CHARTER.forEach((row, z) => row.forEach((k, x) => { if (k === kind) out.push([x - 2, z - 2]); }));
+  return out;
+}
 export function spots(gx, gz) {
   const r = rng(mapSeed(), gx, gz, 77), m = mapCentre(), out = [];
-  for (let i = 0; i < SITE.tries; i++) out.push({ x: Math.floor(m.x + (gx - 0.5 + 0.14 + r() * 0.72) * SITE.grid), z: Math.floor(m.z + (gz - 0.5 + 0.14 + r() * 0.72) * SITE.grid) });
+  // near the middle of the square if the ground there allows it, further out if not
+  for (let i = 0; i < SITE.tries; i++) {
+    const give = Math.min(0.72, 0.2 + i * 0.13), at = (g, c) => Math.floor(c + (g + (r() - 0.5) * give) * SITE.grid);
+    out.push({ x: at(gx, m.x), z: at(gz, m.z) });
+  }
   return out;
 }
 export const gridOf = (at) => { const m = mapCentre(); return [Math.floor((at.x - m.x) / SITE.grid + 0.5), Math.floor((at.z - m.z) / SITE.grid + 0.5)]; };
@@ -108,6 +116,8 @@ function* raise(dim, s, done) {
 const surveyed = new Map(); // spot -> how uneven it was, so a second pass only looks where the first could not
 const missed = new Map(); // post tag -> passes in a row without him
 const TAG = "hollow_post:";
+let folk; // set by folk.js, which knows who keeps shop when
+export const onTown = (fn) => { folk = fn; };
 /** Refills loot and posts. @returns true if anything changed */
 export function tend(dim, s) {
   const spec = SITES[s.kind];
@@ -120,6 +130,11 @@ export function tend(dim, s) {
     else if (s.loot[i] <= now() && b.isAir) { b.setType(id); s.loot[i] = -1; dirty = true; }
   });
   const here = dim.getEntities({ families: ["hollow_guard"], location: { x: s.x, y: s.y + 10, z: s.z }, maxDistance: 80 });
+  if (spec.safe) {
+    const far = Math.hypot(...spec.reach) + SITE.purge;
+    for (const e of dim.getEntities({ families: ["monster"], location: { x: s.x, y: s.y + 4, z: s.z }, maxDistance: far })) if (!e.nameTag) e.remove();
+    folk?.(dim, s, spec, (spot) => middle(s, spot));
+  }
   spec.guards.forEach((g, i) => {
     const tag = `${TAG}${s.x}:${s.z}:${i}`, home = middle(s, g), [man, ...spare] = here.filter((e) => e.hasTag(tag));
     for (const e of spare) e.remove(); // two of him: one was out of sight when his post was refilled
@@ -160,6 +175,11 @@ world.afterEvents.entityDie.subscribe(guard("mandown", ({ deadEntity }) => {
   put(gx, gz, s);
 }));
 
+/** The town whose peace covers this spot. */
+export function townAt(at) {
+  for (const s of known(at)) if (SITES[s.kind].safe && s.d < Math.hypot(...SITES[s.kind].reach) + 6 && Math.abs(at.y - s.y) < 40) return s;
+  return undefined;
+}
 /** Inside the walls, cellar and roof included. */
 export function inSite(at) {
   const s = siteNear(at, 24);
@@ -174,11 +194,11 @@ world.beforeEvents.playerBreakBlock.subscribe(guard("sitebreak", (ev) => {
 }));
 world.beforeEvents.playerInteractWithBlock.subscribe(guard("siteplace", (ev) => {
   const id = ev.itemStack?.typeId;
-  if (!id || isCreative(ev.player) || ev.player.dimension.id !== "minecraft:overworld" || /^hollow:(locker|strongbox)$/.test(ev.block.typeId)) return;
+  if (!id || isCreative(ev.player) || ev.player.dimension.id !== "minecraft:overworld" || /^hollow:(locker|strongbox|bench_\d)$/.test(ev.block.typeId)) return;
   if ((BlockTypes.get(id) || id.endsWith("_bucket")) && inSite(ev.block.location)) refuse(ev, ev.player);
 }));
 
-async function settle(gx, gz) {
+export async function settle(gx, gz) {
   const k = skey(gx, gz), dim = overworld(), areas = world.tickingAreaManager, kind = kindAt(gx, gz);
   if (busy.has(k)) return;
   busy.add(k);

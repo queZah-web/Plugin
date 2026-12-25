@@ -4,7 +4,7 @@ from icons import ICONS
 from kit import render
 from models import BREAKER, NODES, SINGLE
 ms = [m for v in NODES.values() for m in (v[0], v[2])] + list(SINGLE.values()) + [BREAKER]
-sheet = Image.new("RGBA", (1200, 1880), "#6d7466")
+sheet = Image.new("RGBA", (1200, 2220), "#6d7466")
 for i, m in enumerate(ms):
     t = render([m], 7)
     sheet.paste(t, (i % 6 * 200, i // 6 * 210), t)
@@ -36,4 +36,11 @@ for i, im in enumerate(GROUND.values()):
         t.paste(im, (k % 2 * 16, k // 2 * 16))
     t = t.resize((150, 150), 0)
     sheet.paste(t, (710 + i * 160, 1640), t)
+from folk import CRAB, STALL, TRADERS
+for i, m in enumerate(TRADERS):
+    t = render([m], 6, (190, 300), mid=16)
+    sheet.paste(t, (i * 185, 1900), t)
+for x, m, k, h in ((740, CRAB, 5.4, 10), (1000, STALL, 8, 8)):
+    t = render([m], k, (270 if m is CRAB else 200, 300), mid=h)
+    sheet.paste(t, (x, 1900), t)
 sheet.save(sys.argv[1])

@@ -88,6 +88,11 @@ world.afterEvents.playerBreakBlock.subscribe(guard("fibre", ({ player, brokenBlo
   if (!isCreative(player) && GRASS.test(brokenBlockPermutation.type.id)) give(player, "hollow:fibre", between(1, 3));
 }));
 
+/** Something still lives in the silt. */
+world.afterEvents.playerBreakBlock.subscribe(guard("eel", ({ player, brokenBlockPermutation }) => {
+  if (brokenBlockPermutation.type.id === "hollow:silt" && !isCreative(player) && Math.random() < 0.12) give(player, "hollow:mud_eel", 1);
+}));
+
 /** Dry kelp comes down whole: whatever stood on the cut falls with it. */
 world.afterEvents.playerBreakBlock.subscribe(guard("kelp", ({ player, block, brokenBlockPermutation }) => {
   if (brokenBlockPermutation.type.id !== "hollow:kelp_stalk") return;

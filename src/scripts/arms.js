@@ -1,5 +1,6 @@
 // Guns. While the trigger is held the magazine lives in memory; the item is only written once the
 // burst ends, because touching the held stack would cut the use short.
+import { townAt } from "./sites.js";
 import { world, system, CameraShakeType, EntityDamageCause, EntitySwingSource } from "@minecraft/server";
 import { FITTINGS, GUNS } from "./data.js";
 import { MAP } from "./config.js";
@@ -89,6 +90,7 @@ export function release(player) {
 export function squeeze(player) {
   const item = held(player);
   if (!GUNS[item?.typeId] || !uidOf(item) || reloads.has(player.id)) return;
+  if (townAt(player.location)) { player.onScreenDisplay.setActionBar(t("hollow.town.peace")); return; }
   release(player);
   if (magOf(item) <= 0 && !isCreative(player)) {
     player.dimension.playSound("hollow.gun.dry", player.location);
@@ -175,7 +177,7 @@ function shoot(player, spec, bloom) {
 export function wound(entity, amount, by) {
   if (!entity.isValid) return false;
   if (entity.hasTag("hollow_fuse")) { entity.setDynamicProperty("hollow:left", 0); return true; } // a bullet settles it
-  if (entity.typeId === "minecraft:player" && (!world.gameRules.pvp || isCreative(entity))) return false;
+  if (entity.typeId === "minecraft:player" && (!world.gameRules.pvp || isCreative(entity) || townAt(entity.location))) return false;
   const w = wounds.get(entity.id);
   if (w) { w.amount += amount; w.by = by; return true; }
   const ok = entity.applyDamage(amount, { cause: EntityDamageCause.entityAttack, damagingEntity: by });

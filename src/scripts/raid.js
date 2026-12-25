@@ -5,7 +5,8 @@ import { abandon, alarm, claimAt, crewOnline, paid } from "./claims.js";
 import { isDoor, foot, unhang } from "./doors.js";
 import { strain, tierOf } from "./hull.js";
 import { emptied, isNatural } from "./scatter.js";
-import { landmarkNear } from "./sites.js";
+import { burst } from "./stall.js";
+import { landmarkNear, townAt } from "./sites.js";
 import { every, guard, inventoryOf, isCreative, load, now, save, t, take, give } from "./util.js";
 
 const FAMILY = "hollow_charge";
@@ -44,6 +45,11 @@ export function batter(block, power) {
     if (!wear(block.location, power / RAID.post)) return false;
     abandon(block.location);
     block.setType("minecraft:air");
+    return true;
+  }
+  if (block.typeId === "hollow:stall") {
+    if (!wear(block.location, power / RAID.post)) return false;
+    burst(block);
     return true;
   }
   if (/^hollow:(drum|drum_tar|node_\w+)$/.test(block.typeId)) {
@@ -100,7 +106,7 @@ export function blast(dim, centre, spec, by) {
     hits.push([b, spec.power * fall * exposure(b) * shield]);
   }
   const reach = spec.radius * 1.8, struck = [];
-  for (const e of dim.getEntities({ location: centre, maxDistance: reach, excludeFamilies: ["hollow_machine", FAMILY], excludeTypes: ["minecraft:item", "minecraft:xp_orb"] })) {
+  for (const e of dim.getEntities({ location: centre, maxDistance: reach, excludeFamilies: ["hollow_machine", "hollow_folk", FAMILY], excludeTypes: ["minecraft:item", "minecraft:xp_orb"] })) {
     const at = e.getHeadLocation(), d = Math.hypot(at.x - centre.x, at.y - centre.y, at.z - centre.z);
     struck.push([e, spec.harm * Math.max(0.15, 1 - d / reach) * cover(at)]);
   }
@@ -188,6 +194,7 @@ world.afterEvents.entityHitEntity.subscribe(guard("pry", ({ damagingEntity, hitE
 
 /** Burning tar: eats timber, leaves stone and iron alone. */
 export function ignite(dim, at, by) {
+  if (townAt(at)) return; // no fires in town
   fires.push({ dim, at: { ...at }, by, left: RAID.fire.seconds });
   dim.playSound("random.glass", at, { pitch: 0.7 });
   dim.playSound("mob.ghast.fireball", at, { pitch: 0.8, volume: 0.6 });

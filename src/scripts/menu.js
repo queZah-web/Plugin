@@ -6,7 +6,7 @@ import { fitsOf, toggleFit, GUN_SLOTS } from "./arms.js";
 import { count, guard, inventoryOf, nameOf, t } from "./util.js";
 
 const icon = (r) => (r.out.startsWith("hollow:")
-  ? `textures/${/bench|mooring/.test(r.out) ? "ui/hollow" : "items/hollow"}/${r.out.slice(7)}`
+  ? `textures/${/bench|mooring|stall/.test(r.out) ? "ui/hollow" : "items/hollow"}/${r.out.slice(7)}`
   : { furnace: "textures/blocks/furnace_front_off", chest: "textures/blocks/chest_front", torch: "textures/blocks/torch_on" }[r.id]);
 const line = (...parts) => ({ rawtext: parts.map((p) => (typeof p === "string" ? { text: p } : p)) });
 

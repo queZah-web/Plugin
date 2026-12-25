@@ -212,8 +212,126 @@ export function* brineworks(r) {
   for (let w = 6; w <= 13; w++) for (let h = 1; h <= 2; h++) if (w !== 9) yield [18, h, w, w % 2 ? "waxed_exposed_copper" : "polished_deepslate"];
 }
 
+/** A market booth, five wide: back wall, room for whoever keeps it, counter, striped awning. `dir` is where it faces. */
+function* booth(l, w, dir, cloth, base = 1) {
+  for (let i = -2; i <= 2; i++) {
+    for (let h = 0; h < 3; h++) yield [l + i, base + h, w, h === 1 && i % 2 ? "dark_oak_planks" : "spruce_planks"];
+    yield [l + i, base, w + dir * 2, "spruce_slab", { "minecraft:vertical_half": "top" }];
+    for (let k = 0; k <= 3; k++) yield [l + i, base + 3, w + dir * k, i % 2 ? "white_wool" : `${cloth}_wool`];
+  }
+  for (const i of [-2, 2]) for (let h = 0; h < 3; h++) yield [l + i, base + h, w + dir * 2, "dark_oak_fence"];
+  yield [l, base + 2, w + dir, "lantern", { hanging: true }];
+}
+function* lamp(l, w, base = 1) {
+  yield [l, base, w, "polished_deepslate"];
+  for (let h = 1; h < 4; h++) yield [l, base + h, w, "dark_oak_fence"];
+  yield [l, base + 4, w, "lantern", { hanging: false }];
+}
+
+export function* quay(r) {
+  const L = 24, W = 19;
+  for (let l = -L; l <= L; l++) for (let w = -W; w <= W; w++) {
+    for (let h = 1; h <= 18; h++) yield [l, h, w, "air"];
+    const wall = Math.abs(l) === L || Math.abs(w) === W, gate = Math.abs(l) === L && Math.abs(w) <= 2;
+    const walk = Math.abs(w) <= 2 || Math.abs(l) <= 2 || Math.hypot(l, w) < 7;
+    yield [l, 0, w, walk ? pick(r, ["stone_bricks", 0.7], ["cracked_stone_bricks", 0.15], ["andesite", 0.15]) : pick(r, ["spruce_planks", 0.85], ["dark_oak_planks", 0.15])];
+    if (wall && !gate) for (let h = 1, top = 3 + ((l * 7 + w * 5) & 1); h <= top; h++) yield [l, h, w, (l + w) % 6 === 0 ? "dark_oak_wood" : h === 2 ? pick(r, ...COPPER) : "spruce_log"];
+  }
+  for (const s of [-1, 1]) {
+    for (const w of [-3, 3]) { for (let h = 1; h <= 6; h++) yield [s * L, h, w, "dark_oak_wood"]; yield [s * L, 7, w, "lantern", { hanging: false }]; }
+    for (let w = -3; w <= 3; w++) yield [s * L, 6, w, "dark_oak_wood"];
+    yield [s * L, 5, 0, "lantern", { hanging: true }];
+    for (const [i, cloth] of [[-14, "orange"], [-6, "cyan"], [6, "green"], [14, "orange"]].entries()) yield* booth(cloth[0], s * 15, -s, s > 0 ? cloth[1] : ["cyan", "orange", "orange", "green"][i]);
+    for (const l of [-18, -10, 10, 18]) yield* lamp(l, s * 8);
+  }
+  // the lantern mast everybody steers by
+  for (let l = -2; l <= 2; l++) for (let w = -2; w <= 2; w++) if (Math.abs(l) + Math.abs(w) < 4) yield [l, 1, w, "polished_deepslate"];
+  for (let h = 2; h <= 15; h++) yield [0, h, 0, h % 5 === 0 ? "waxed_weathered_copper" : "dark_oak_wood"];
+  for (const [h, n] of [[9, 4], [13, 3]]) for (let i = -n; i <= n; i++) {
+    if (i) { yield [i, h, 0, "dark_oak_fence"]; yield [0, h, i, "dark_oak_fence"]; }
+    if (Math.abs(i) === n) { yield [i, h - 1, 0, "lantern", { hanging: true }]; yield [0, h - 1, i, "lantern", { hanging: true }]; }
+  }
+  yield [0, 16, 0, "shroomlight"];
+  // open workshop
+  yield [-21, 1, -10, "hollow:bench_1"]; yield [-21, 1, -8, "hollow:bench_2"]; yield [21, 1, -10, "furnace"]; yield [21, 1, -9, "furnace"];
+}
+
+export function* den(r) {
+  const L = 19, R = (l) => 8.4 - Math.max(0, Math.abs(l) - 9) * 0.28;
+  for (let l = -L - 1; l <= L + 1; l++) for (let w = -10; w <= 10; w++) {
+    yield [l, 0, w, Math.abs(w) < 3 ? pick(r, ["packed_mud", 0.6], ["gravel", 0.4]) : pick(r, ["dark_oak_planks", 0.7], ["spruce_planks", 0.3])];
+    for (let h = 1; h <= 12; h++) {
+      const rho = Math.hypot(l, 0) <= L ? Math.hypot(w, h - 0.5) : 99, q = R(l);
+      if (rho > q || rho <= q - 1.3) yield [l, h, w, "air"];
+      else if (l % 5 === 0) yield [l, h, w, "dark_oak_wood"];
+      else yield [l, h, w, r() < 0.05 ? "air" : pick(r, ["spruce_planks", 0.45], ["dark_oak_planks", 0.3], ["waxed_weathered_copper", 0.15], ["brown_terracotta", 0.1])];
+    }
+  }
+  for (let l = -L + 1; l <= L - 1; l++) yield [l, Math.floor(R(l)) + 1, 0, "dark_oak_wood"]; // the keel, up where it should not be
+  for (let l = -15; l <= 15; l += 6) { yield [l, 6, 0, "soul_lantern", { hanging: true }]; for (let h = 7; h <= Math.floor(R(l)); h++) yield [l, h, 0, "dark_oak_wood"]; }
+  for (const s of [-1, 1]) for (const [l, c] of [[-8, "black"], [8, "red"]]) yield* booth(l, s * 6, -s, c);
+  for (const [l, w] of [[-1, 5], [0, 5], [0, -5], [2, -5]]) { yield [l, 1, w, "dark_oak_wood"]; if (r() < 0.5) yield [l, 2, w, "spruce_planks"]; }
+}
+
+export function* pens(r) {
+  const L = 18, W = 14;
+  for (let l = -L; l <= L; l++) for (let w = -W; w <= W; w++) {
+    for (let h = 1; h <= 9; h++) yield [l, h, w, "air"];
+    yield [l, 0, w, w > 3 ? pick(r, ["packed_mud", 0.5], ["coarse_dirt", 0.3], ["mud", 0.2]) : pick(r, ["packed_mud", 0.5], ["gravel", 0.5])];
+    const rail = w === 4 || w === W || (w > 4 && (Math.abs(l) === L || Math.abs(l) === 6));
+    if (rail) yield [l, 1, w, "spruce_fence"];
+    if (rail && (w === 4 || w === W) && l % 6 === 0) yield [l, 2, w, "dark_oak_fence"];
+  }
+  yield* shed(r, -9, 9, -13, -6, -6);
+  for (let l = -8; l <= 8; l += 4) if (l) yield [l, 1, -12, "dried_kelp_block"], yield [l + 1, 1, -12, "dried_kelp_block"], yield [l, 2, -12, "dried_kelp_block"];
+  yield [0, 4, -9, "lantern", { hanging: true }];
+  yield* booth(14, -8, 1, "cyan");
+  yield* lamp(-12, -4); yield* lamp(9, 1); yield* lamp(-9, 1);
+}
+
+export function* cistern(r) {
+  for (let l = -7; l <= 7; l++) for (let w = -7; w <= 7; w++) {
+    const rho = Math.hypot(l, w);
+    if (rho > 7.3) continue;
+    for (let h = 1; h <= 9; h++) yield [l, h, w, "air"];
+    yield [l, 0, w, pick(r, ["stone_bricks", 0.5], ["mossy_stone_bricks", 0.2], ["gravel", 0.3])];
+    if (rho < 3) yield [l, 1, w, "water"];
+    else if (rho < 4.3) yield [l, 1, w, pick(r, ["stone_bricks", 0.7], ["cracked_stone_bricks", 0.3])];
+    if (rho < 5.6) yield [l, rho > 4.4 ? 7 : rho > 2.4 ? 6 : 5, w, rho < 1 ? "air" : pick(r, ...ROOF.slice(0, 2))]; // a funnel for the rain
+  }
+  for (const l of [-3, 3]) for (const w of [-3, 3]) for (let h = 1; h <= 5; h++) yield [l, h, w, h === 1 ? "polished_deepslate" : "dark_oak_wood"];
+  for (const s of [-1, 1]) yield [3 * s, 5, 0, "lantern", { hanging: true }];
+}
+
+export function* fair(r) {
+  const L = 18, W = 9;
+  for (let l = -L; l <= L; l++) for (let w = -W; w <= W; w++) {
+    for (let h = 1; h <= 14; h++) yield [l, h, w, "air"];
+    yield [l, 0, w, pick(r, ["gravel", 0.6], ["packed_mud", 0.4])];
+    if (Math.abs(l) > L - 1) { if (Math.abs(w) < 3) yield [l, 1, w, "deepslate_tile_slab", { "minecraft:vertical_half": "bottom" }]; continue; }
+    const side = Math.abs(w) === W, end = Math.abs(l) === L - 1;
+    yield [l, 1, w, side || end ? pick(r, ...COPPER) : pick(r, ["spruce_planks", 0.8], ["dark_oak_planks", 0.2])];
+    if (side || (end && Math.abs(w) > 2)) yield [l, 2, w, l % 4 === 0 ? "dark_oak_wood" : pick(r, ["waxed_exposed_cut_copper", 0.6], ["waxed_weathered_cut_copper", 0.4])];
+  }
+  for (const s of [-1, 1]) for (const [l, c] of [[-10, "red"], [0, "yellow"], [10, "purple"]]) if (l || s > 0) yield* booth(l, s * 7, -s, c, 2);
+  // strings of lanterns between three poles
+  for (const l of [-15, 5, 15]) for (let h = 2; h <= 10; h++) yield [l, h, 0, "dark_oak_wood"];
+  for (let l = -14; l <= 14; l++) if (l !== 5) { yield [l, 9, 0, "dark_oak_fence"]; if (l % 3 === 0) yield [l, 8, 0, l % 2 ? "soul_lantern" : "lantern", { hanging: true }]; }
+}
+
 /** loot: [l, h, w, block]   guards: [l, h, w, kind]   reach: half size used to level the ground and to load it */
 export const SITES = {
+  // towns: safe ground. folk: [l, h, w, shop]
+  quay: { plan: quay, reach: [24, 19], floor: 0, safe: true, breaker: [21, 1, 9], loot: [], guards: [],
+    folk: [[-14, 1, -14, "chandler"], [-6, 1, -14, "wright"], [6, 1, -14, "armourer"], [14, 1, -14, "toolwright"], [-14, 1, 14, "victualler"], [-6, 1, 14, "gulls"], [6, 1, 14, "clothier"], [14, 1, 14, "buyer"]] },
+  den: { plan: den, reach: [20, 10], floor: 0, safe: true, loot: [], guards: [],
+    folk: [[-8, 1, -5, "fence"], [8, 1, -5, "powderman"], [-8, 1, 5, "broker"], [8, 1, 5, "cook"]] },
+  pens: { plan: pens, reach: [18, 14], floor: 0, safe: true, loot: [], guards: [],
+    folk: [[0, 1, -9, "crabber"], [14, 1, -7, "eeler"], [-12, 1, 9, "crab"], [0, 1, 9, "crab"], [12, 1, 9, "crab"]] },
+  cistern: { plan: cistern, reach: [7, 7], floor: 0, safe: true, loot: [], guards: [],
+    folk: [[5, 1, 0, "keeper"], [-5, 1, 1, "tinker"]] },
+  fair: { plan: fair, reach: [18, 9], floor: 0, safe: true, loot: [], guards: [],
+    folk: [[-10, 2, -6, "captain"], [10, 2, -6, "smuggler"], [-10, 2, 6, "relics"], [10, 2, 6, "gunsmith"], [0, 2, 6, "sweets"]] },
   lighthouse: {
     plan: lighthouse, reach: [10, 10], floor: 0,
     loot: [[3, 31, 1, "locker"], [3, 31, -1, "locker"], [2, 31, 3, "locker"], [-8, 1, 3, "drum"], [-7, 1, 5, "drum"], [3, 1, -8, "drum_tar"]],

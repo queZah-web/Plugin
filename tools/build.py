@@ -14,13 +14,14 @@ from icons import ICONS
 from kit import render
 from lang import BLOCKS, ITEMS, TEXT
 from crew import CREW
+from folk import CRAB, STALL, TRADERS
 from seabed import BIOMES, GROUND, biome, client, features, fog
 from models import BREAKER, CHARGES, DOORS, NODES, SINGLE
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(os.environ.get("HOLLOW_OUT", ROOT / "build"))
 BP, RP = OUT / "Hollowtide_BP", OUT / "Hollowtide_RP"
-VERSION, ENGINE, FMT = [0, 5, 0], [1, 26, 70], "1.26.70"
+VERSION, ENGINE, FMT = [0, 6, 0], [1, 26, 70], "1.26.70"
 NS = uuid.UUID("6f0b1d6e-4c0f-4c53-9f3a-7a4a1f1d6c21")
 
 
@@ -100,9 +101,9 @@ def item(name):
         c |= {"minecraft:max_stack_size": 1, "hollow:chart": {}}
     elif name == "harbour_seal":
         c["minecraft:max_stack_size"] = 16
-    elif name in ("hardtack", "kelp_cake"):
+    elif name in ("hardtack", "kelp_cake", "mud_eel"):
         c |= {"minecraft:max_stack_size": 16, "minecraft:use_modifiers": {"use_duration": 1.6, "movement_modifier": 0.4}, "minecraft:use_animation": "eat",
-              "minecraft:food": {"nutrition": 6 if name == "hardtack" else 4, "saturation_modifier": .7 if name == "hardtack" else .4}}
+              "minecraft:food": {"nutrition": {"hardtack": 6, "kelp_cake": 4, "mud_eel": 2}[name], "saturation_modifier": .7 if name == "hardtack" else .4}}
     elif name == "signal_lock":
         c["minecraft:max_stack_size"] = 16
     elif name == "logbook":
@@ -160,7 +161,7 @@ def blocks():
     box["minecraft:block"]["components"] |= {"minecraft:destructible_by_mining": False, "minecraft:destructible_by_explosion": False, **FIXED}
     yield "strongbox", box
     for name, secs in (("salt_crust", .9), ("silt", .6), ("kelp_stalk", .15)):
-        b = block(name, name, secs, box=[16, 16, 16], drop=name != "kelp_stalk", blast=1)
+        b = block(name, name, secs, box=[16, 16, 16], drop=name == "salt_crust", blast=1)
         c = b["minecraft:block"]["components"]
         c["minecraft:material_instances"] = {"*": {"texture": f"hollow_{name}", "render_method": "opaque"}}
         c["minecraft:geometry"] = "minecraft:geometry.full_block"
@@ -201,6 +202,7 @@ def building():
     yield "hull_step", firm(b)
     b = block("mooring_post", "mooring_post", 8, box=[14, 16, 14], extra={"hollow:mooring": {}}, cat="construction")
     yield "mooring_post", firm(b)
+    yield "stall", firm(block("stall", "stall", 4, box=[16, 16, 14], extra={"hollow:stall": {}}, traits=FACING, perms=TURN, cat="construction"))
     for kind, secs in (("timber", 6), ("bulkhead", 16)):
         n, shut, ajar = f"door_{kind}", {"origin": [-8, 0, -2], "size": [16, 16, 4]}, {"origin": [-8, 0, -8], "size": [4, 16, 16]}
         perms = list(TURN)
@@ -333,6 +335,46 @@ def crew():
     put(RP / "models/entity/slug.geo.json", {"format_version": "1.21.0", "minecraft:geometry": [slug.geometry()]})
 
 
+def townsfolk():
+    still = {"minecraft:health": {"value": 40, "max": 40}, "minecraft:physics": {}, "minecraft:persistent": {}, "minecraft:movement.basic": {}, "minecraft:navigation.walk": {}, "minecraft:jump.static": {}}
+    put(BP / "entities/trader.json", {"format_version": "1.21.0", "minecraft:entity": {
+        "description": {"identifier": "hollow:trader", "is_spawnable": False, "is_summonable": True, "properties": {"hollow:coat": {"type": "int", "range": [0, 3], "default": 0, "client_sync": True}}},
+        "components": still | {"minecraft:type_family": {"family": ["hollow_folk", "npc"]}, "minecraft:collision_box": {"width": .6, "height": 1.9}, "minecraft:movement": {"value": 0},
+            "minecraft:damage_sensor": {"triggers": [{"cause": "all", "deals_damage": "no"}]}, "minecraft:knockback_resistance": {"value": 1.0}, "minecraft:fire_immune": {},
+            "minecraft:pushable": {"is_pushable": False, "is_pushable_by_piston": False}, "minecraft:interact": {"interactions": [{"interact_text": "hollow.act.trade", "swing": True}]},
+            "minecraft:behavior.look_at_player": {"priority": 1, "look_distance": 8, "probability": 1.0}, "minecraft:behavior.random_look_around": {"priority": 2}}}})
+    n = range(len(TRADERS))
+    put(RP / "entity/trader.entity.json", {"format_version": "1.10.0", "minecraft:client_entity": {"description": {
+        "identifier": "hollow:trader", "materials": {"default": "entity_alphatest"}, "textures": {f"t{i}": f"textures/entity/hollow/trader_{i}" for i in n},
+        "geometry": {f"g{i}": f"geometry.hollow.trader_{i}" for i in n}, "render_controllers": ["controller.render.hollow.trader"],
+        "animations": {"pose": "animation.hollow.trader.idle"}, "scripts": {"animate": ["pose"]}}}})
+    put(RP / "render_controllers/trader.render_controllers.json", {"format_version": "1.8.0", "render_controllers": {"controller.render.hollow.trader": {
+        "arrays": {"textures": {"Array.skins": [f"Texture.t{i}" for i in n]}, "geometries": {"Array.shapes": [f"Geometry.g{i}" for i in n]}},
+        "geometry": "Array.shapes[q.property('hollow:coat')]", "materials": [{"*": "Material.default"}], "textures": ["Array.skins[q.property('hollow:coat')]"]}}})
+    legs = {f"leg_{s}{i}": {"rotation": [0, f"math.sin(q.modified_distance_moved * 90 + {i * 120 + (180 if s == 'l' else 0)}) * 22 * math.min(1, q.modified_move_speed * 2)",
+                                         f"math.max(0, math.cos(q.modified_distance_moved * 90 + {i * 120 + (180 if s == 'l' else 0)})) * {14 if s == 'r' else -14} * math.min(1, q.modified_move_speed * 2)"]} for s in "rl" for i in range(3)}
+    put(RP / "animations/folk.animation.json", {"format_version": "1.8.0", "animations": {
+        "animation.hollow.trader.idle": {"loop": True, "bones": {"head": {"rotation": ["q.target_x_rotation", "q.target_y_rotation", 0]}, "rightArm": {"rotation": ["-14 + math.sin(q.life_time * 60) * 3", 0, 2]}, "leftArm": {"rotation": ["-20 - math.sin(q.life_time * 50) * 3", 0, -2]}}},
+        "animation.hollow.shorecrab.walk": {"loop": True, "bones": legs | {"shell": {"position": [0, "math.sin(q.life_time * 90) * 0.3", 0]},
+            "claw_r": {"rotation": ["math.sin(q.life_time * 70) * 5", 0, 0]}, "claw_l": {"rotation": ["math.sin(q.life_time * 70 + 90) * 5", 0, 0]}}}}})
+    put(BP / "entities/shorecrab.json", {"format_version": "1.21.0", "minecraft:entity": {"description": {"identifier": "hollow:shorecrab", "is_spawnable": True, "is_summonable": True}, "components": still | {
+        "minecraft:health": {"value": 60, "max": 60}, "minecraft:type_family": {"family": ["hollow_folk", "hollow_mount"]}, "minecraft:collision_box": {"width": 1.4, "height": 1.3}, "minecraft:movement": {"value": .3},
+        "minecraft:variable_max_auto_step": {"base_value": 1.1, "controlled_value": 1.1, "jump_prevented_value": 1.1}, "minecraft:breathable": {"breathes_water": True, "suffocate_time": 0, "total_supply": 15},
+        "minecraft:knockback_resistance": {"value": .7}, "minecraft:input_ground_controlled": {}, "minecraft:behavior.player_ride_tamed": {}, "minecraft:is_tamed": {}, "minecraft:is_saddled": {}, "minecraft:pushable": {},
+        "minecraft:damage_sensor": {"triggers": [{"cause": "fall", "deals_damage": "no"}]}, "minecraft:loot": {"table": "loot_tables/hollow/none.json"},
+        "minecraft:healable": {"force_use": True, "items": [{"item": "hollow:kelp_cake", "heal_amount": 15}]},
+        "minecraft:rideable": {"seat_count": 1, "family_types": ["player"], "interact_text": "hollow.act.ride", "seats": {"position": [0, 1.25, 0]}},
+        "minecraft:leashable": {"soft_distance": 4, "hard_distance": 6, "max_distance": 10},
+        "minecraft:behavior.random_stroll": {"priority": 6, "speed_multiplier": .4, "xz_dist": 4, "interval": 200}, "minecraft:behavior.random_look_around": {"priority": 7}}}})
+    put(RP / "entity/shorecrab.entity.json", {"format_version": "1.10.0", "minecraft:client_entity": {"description": {
+        "identifier": "hollow:shorecrab", "materials": {"default": "entity_alphatest"}, "textures": {"default": "textures/entity/hollow/shorecrab"}, "geometry": {"default": "geometry.hollow.shorecrab"},
+        "render_controllers": ["controller.render.hollow.breaker"], "animations": {"walk": "animation.hollow.shorecrab.walk"}, "scripts": {"animate": ["walk"], "scale": "0.8"},
+        "spawn_egg": {"base_color": "#d8662c", "overlay_color": "#e6b377"}}}})
+    for m in [*TRADERS, CRAB]:
+        put(RP / f"textures/entity/hollow/{m.name}.png", m.atlas)
+        put(RP / f"models/entity/{m.name}.geo.json", {"format_version": "1.21.0", "minecraft:geometry": [m.geometry()]})
+
+
 def seabed():
     for n in BIOMES:
         put(BP / f"biomes/{n}.json", biome(n))
@@ -432,11 +474,11 @@ def main(test=False):
                                                       "door_bulkhead": "metal", "mooring_post": "wood"}.get(
             name, "stone" if name in ("node_shale", "node_bloom") else "wood")}
     geos = []
-    for m in [x for v in NODES.values() for x in v] + list(SINGLE.values()) + DOORS:
+    for m in [x for v in NODES.values() for x in v] + list(SINGLE.values()) + DOORS + [STALL]:
         put(RP / f"textures/blocks/hollow/{m.name}.png", m.atlas)
         terrain[f"hollow_{m.name}"] = {"textures": f"textures/blocks/hollow/{m.name}"}
         geos.append(m.geometry())
-        if m.name.startswith(("bench", "mooring")):
+        if m.name.startswith(("bench", "mooring", "stall")):
             put(RP / f"textures/ui/hollow/{m.name}.png", render([m], 2.7, (80, 80), mid=11))
     for (tier, s), im in HULLS.items():
         put(RP / f"textures/blocks/hollow/hull_{tier}_{s}.png", im)
@@ -453,6 +495,7 @@ def main(test=False):
     armour()
     charges()
     crew()
+    townsfolk()
     seabed()
     effects()
     sounds()

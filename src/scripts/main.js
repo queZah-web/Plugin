@@ -13,9 +13,11 @@ import * as doors from "./doors.js";
 import * as raid from "./raid.js";
 import * as chart from "./chart.js";
 import "./fumes.js";
+import "./folk.js";
+import * as stall from "./stall.js";
 
 system.beforeEvents.startup.subscribe(({ blockComponentRegistry, itemComponentRegistry, customCommandRegistry }) => {
-  for (const [id, c] of Object.entries({ ...gather.components, ...menu.blockComponents, ...hull.blockComponents, ...doors.blockComponents, ...mooring.blockComponents })) blockComponentRegistry.registerCustomComponent(id, c);
+  for (const [id, c] of Object.entries({ ...gather.components, ...menu.blockComponents, ...hull.blockComponents, ...doors.blockComponents, ...mooring.blockComponents, ...stall.blockComponents })) blockComponentRegistry.registerCustomComponent(id, c);
   blockComponentRegistry.registerCustomComponent("hollow:slot", { onBreak: guard("slot", ({ block }) => emptied(block.location)) });
   for (const [id, c] of Object.entries({ ...menu.itemComponents, ...hull.itemComponents, ...doors.itemComponents, ...raid.itemComponents, ...chart.itemComponents })) itemComponentRegistry.registerCustomComponent(id, c);
   itemComponentRegistry.registerCustomComponent("hollow:dressing", {

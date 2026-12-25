@@ -23,6 +23,7 @@ ITEMS = {
     "tar_pot": ("Tar Pot", "جرّة قطران"), "limpet": ("Limpet Charge", "لغم لاصق"), "depth_charge": ("Depth Charge", "شحنة أعماق"),
     "harbour_seal": ("Harbour Seal", "ختم الميناء"), "chart": ("Seabed Chart", "خريطة القاع"),
     "hardtack": ("Hardtack", "بسكويت البحّارة"), "kelp_cake": ("Kelp Cake", "قرص عشب البحر"),
+    "mud_eel": ("Mud Eel", "أنقليس الطين"),
     "bandage": ("Salt Dressing", "ضماد ملحي"), "logbook": ("Salvor's Logbook", "دفتر المنقّب"),
 }
 BLOCKS = {
@@ -34,6 +35,7 @@ BLOCKS = {
     "node_brine": ("Brine Cluster", "تجمّع ملح"), "node_timber": ("Driftwood Heap", "كومة خشب"),
     "drum": ("Washed-up Drum", "برميل جرفه البحر"), "drum_tar": ("Tar Drum", "برميل قطران"),
     "salt_crust": ("Salt Crust", "قشرة ملحية"), "silt": ("Silt", "طمي"), "kelp_stalk": ("Dry Kelp", "عشب بحر يابس"),
+    "stall": ("Market Stall", "كشك بيع"),
     "strongbox": ("Harbour Strongbox", "صندوق الميناء"),
     "locker": ("Crew Locker", "خزانة الطاقم"), "bench_1": ("Driftwood Bench", "طاولة خشبية"),
     "bench_2": ("Shipwright's Bench", "طاولة صانع السفن"), "bench_3": ("Drydock Bench", "طاولة الحوض الجاف"),
@@ -41,6 +43,7 @@ BLOCKS = {
 TEXT = {
     "entity.hollow:breaker.name": ("Hull Breaker", "كسّارة الحطام"),
     "item.spawn_egg.entity.hollow:breaker.name": ("Hull Breaker", "كسّارة الحطام"),
+    "item.spawn_egg.entity.hollow:shorecrab.name": ("Shorecrab", "سلطعون الشاطئ"),
     "itemGroup.name.hollow": ("Hollowtide", "Hollowtide"),
     "hollow.cat.tools": ("Tools", "أدوات"), "hollow.cat.supplies": ("Supplies", "مؤن"),
     "hollow.cat.parts": ("Parts", "قطع"), "hollow.cat.stations": ("Stations", "محطات"),
@@ -78,6 +81,26 @@ TEXT = {
     "entity.hollow:deckhand.name": ("Brined Deckhand", "بحّار مملّح"), "entity.hollow:gunner.name": ("Brined Gunner", "رامٍ مملّح"),
     "entity.hollow:bosun.name": ("The Bosun", "رئيس البحّارة"), "entity.hollow:slug.name": ("Slug", "رصاصة"),
     "hollow.site.lighthouse": ("Stranded Light", "المنارة المهجورة"), "hollow.site.drydock": ("Drydock", "الحوض الجاف"),
+    "hollow.site.quay": ("Lantern Quay", "رصيف الفوانيس"), "hollow.site.den": ("The Keel", "العارضة"), "hollow.site.pens": ("Crab Pens", "حظائر السلطعون"),
+    "hollow.site.cistern": ("Rain Cistern", "خزان المطر"), "hollow.site.fair": ("Lantern Fair", "سوق الفوانيس"),
+    "hollow.town.safe": ("Safe ground", "منطقة آمنة"), "hollow.town.left": ("You left safe ground.", "خرجت من المنطقة الآمنة."), "hollow.town.peace": ("§cNot in town.", "§cممنوع داخل البلدة."),
+    "hollow.fair.open": ("The Lantern Fair is open for half an hour.", "فتح سوق الفوانيس لمدة نصف ساعة."), "hollow.fair.shut": ("The Lantern Fair has packed up.", "أغلق سوق الفوانيس."),
+    "hollow.fair.closes": ("closes in %s min", "يغلق بعد %s دقيقة"), "hollow.fair.opens": ("opens in %s min", "يفتح بعد %s دقيقة"),
+    "entity.hollow:trader.name": ("Trader", "تاجر"), "entity.hollow:shorecrab.name": ("Shorecrab", "سلطعون الشاطئ"),
+    "hollow.act.trade": ("Trade", "تجارة"), "hollow.act.ride": ("Ride", "ركوب"),
+    "hollow.shop.chandler": ("Chandler: materials", "تاجر المواد"), "hollow.shop.wright": ("Wright: parts", "تاجر القطع"), "hollow.shop.armourer": ("Armourer: guns", "تاجر السلاح"),
+    "hollow.shop.toolwright": ("Toolwright: tools", "تاجر الأدوات"), "hollow.shop.victualler": ("Victualler: food", "تاجر الطعام"), "hollow.shop.clothier": ("Clothier: clothing", "تاجر الملابس"),
+    "hollow.shop.buyer": ("Salvage buyer", "مشتري الخردة"), "hollow.shop.gulls": ("Gull post: buy from afar", "بريد النوارس: شراء عن بُعد"),
+    "hollow.shop.fence": ("The Fence: guns, no questions", "المهرّب: سلاح بلا أسئلة"), "hollow.shop.powderman": ("Powderman: charges", "تاجر المتفجرات"), "hollow.shop.broker": ("Seal broker", "سمسار الأختام"), "hollow.shop.cook": ("Cook", "الطبّاخ"),
+    "hollow.shop.crabber": ("Crab keeper", "مربي السلاطعين"), "hollow.shop.eeler": ("Eeler", "صياد الأنقليس"), "hollow.shop.keeper": ("Cistern keeper: swaps", "حارس الخزان: مقايضة"), "hollow.shop.tinker": ("The Tinker", "التاجر الجوّال"),
+    "hollow.shop.captain": ("The Captain: for seals", "القبطان: مقابل الأختام"), "hollow.shop.smuggler": ("Smuggler", "مهرّب البارود"), "hollow.shop.relics": ("Diving relics", "تحف الغوص"), "hollow.shop.gunsmith": ("Travelling gunsmith", "صانع السلاح"), "hollow.shop.sweets": ("Fair kitchen", "مطبخ السوق"),
+    "hollow.trade.purse": ("Your brass:", "نحاسك:"), "hollow.trade.sold": ("Sold out for now.", "نفدت الكمية حالياً."), "hollow.trade.poor": ("You can't pay for that.", "لا تملك الثمن."), "hollow.trade.kept": ("This one isn't yours. Ask the keeper.", "هذا ليس لك. اسأل المربي."),
+    "hollow.stall.notyours": ("§cNot your stall.", "§cهذا الكشك ليس لك."), "hollow.stall.full": ("No room for more offers.", "لا مكان لعروض أكثر."), "hollow.stall.number": ("Use whole numbers from 1 to 999.", "استخدم أرقاماً صحيحة من 1 إلى 999."),
+    "hollow.stall.changed": ("The offer just changed.", "تغيّر العرض للتو."), "hollow.stall.sale": ("Sold from your stall: %s %s", "بيع من كشكك: %s %s"), "hollow.stall.bare": ("Nothing for sale.", "لا شيء للبيع."),
+    "hollow.stall.nothing": ("Nothing you carry can be put up for sale.", "لا يوجد معك شيء يصلح للبيع."), "hollow.stall.many": ("You already keep three stalls.", "لديك ثلاثة أكشاك بالفعل."),
+    "hollow.stall.add": ("New offer", "عرض جديد"), "hollow.stall.what": ("Sell", "البضاعة"), "hollow.stall.each": ("How many per sale", "الكمية في كل بيعة"), "hollow.stall.for": ("In return for", "مقابل"), "hollow.stall.cost": ("Price", "السعر"),
+    "hollow.stall.till": ("Earnings:", "الأرباح:"), "hollow.stall.empty": ("Collect earnings", "سحب الأرباح"), "hollow.stall.refill": ("Restock from bag", "تعبئة من الحقيبة"), "hollow.stall.remove": ("Take offer down", "إزالة العرض"),
+    "hollow.gulls.fee": ("The gulls take %s brass per order.", "أجرة النوارس %s نحاس لكل طلبية."), "hollow.gulls.help": ("Every stocked stall on the seabed.", "كل الأكشاك المفتوحة في الخريطة."), "hollow.gulls.none": ("No other player has goods out.", "لا يوجد لاعب آخر يعرض بضاعة."),
     "hollow.site.brineworks": ("Brine Works", "مصنع الملح"), "hollow.site.wreck": ("Wreck", "حطام سفينة"),
     "hollow.wind.n": ("North", "شمال"), "hollow.wind.ne": ("North-east", "شمال شرق"), "hollow.wind.e": ("East", "شرق"), "hollow.wind.se": ("South-east", "جنوب شرق"),
     "hollow.wind.s": ("South", "جنوب"), "hollow.wind.sw": ("South-west", "جنوب غرب"), "hollow.wind.w": ("West", "غرب"), "hollow.wind.nw": ("North-west", "شمال غرب"),
@@ -122,6 +145,7 @@ TEXT = {
         "§6Gathering§r\\nHit outcrops and driftwood heaps. A steady rhythm pays more. Logs come down as timber; sneak to keep them whole. Cut dry kelp for fibre and timber.\\n\\n"
         "§6Salvage§r\\nBreak drums, open lockers. Brass scrap only comes from salvage.\\n\\n"
         "§6Landmarks§r\\nMake a seabed chart to see what is near. The brined crew guards lighthouses, drydocks and brine works. The Bosun carries a harbour seal, and a seal opens a strongbox. Fumes at the brine works build up: wear diver's gear, or stand in water to wash them off.\\n\\n"
+        "§6Trade§r\\nGreen names on the chart are safe ground, where no one can hurt you. Brass buys nearly everything at Lantern Quay; the Keel deals in what the Quay won't. The Tinker moves between cisterns, and the Lantern Fair opens every two hours. Dig silt for eels to sell. Set up a market stall and others can buy while you are away.\\n\\n"
         "§6Hull breaker§r\\nFound inside wrecks. Fill the top row, hit the machine to start it, take the pieces from the lower rows.\\n\\n"
         "§6Plans§r\\nSome things must be studied first: find one, bring brass to a bench.\\n\\n"
         "§6Building§r\\nUse the rigging mallet to pick a piece, then aim: the outline shows where it goes. Start with a floor. Place a mooring post and keep it paid, or strangers and rot get in. Use a signal lock on a door to set its flags.\\n\\n"
@@ -130,6 +154,7 @@ TEXT = {
         "§6التجميع§r\\nاضرب الصخور وأكوام الخشب. الضرب بإيقاع ثابت يعطي أكثر. الأشجار تعطي خشباً، وانحنِ إذا أردت الجذع كاملاً. اقطع عشب البحر اليابس للألياف والخشب.\\n\\n"
         "§6الخردة§r\\nاكسر البراميل وافتح الخزائن. النحاس لا يأتي إلا من الخردة.\\n\\n"
         "§6المواقع§r\\nاصنع خريطة القاع لتعرف ما حولك. البحّارة المملّحون يحرسون المنارات والأحواض ومصانع الملح. رئيسهم يحمل ختم الميناء، والختم يفتح الصندوق. أبخرة مصنع الملح تتراكم عليك: البس طقم الغوّاص أو قف في الماء لتزول.\\n\\n"
+        "§6التجارة§r\\nالأسماء الخضراء في الخريطة مناطق آمنة لا يؤذيك فيها أحد. النحاس يشتري أغلب الأشياء في رصيف الفوانيس، والعارضة تبيع ما لا يبيعه الرصيف. التاجر الجوّال يتنقل بين خزانات المطر، وسوق الفوانيس يفتح كل ساعتين. احفر الطمي لتجد الأنقليس وتبيعه. ضع كشك بيع ليشتري منك الآخرون وأنت بعيد.\\n\\n"
         "§6كسّارة الحطام§r\\nتجدها داخل السفن. ضع الأغراض في الصف الأول، واضرب الآلة لتشغيلها، وخذ الناتج من الصفوف السفلية.\\n\\n"
         "§6المخططات§r\\nبعض الأشياء تحتاج دراسة أولاً: اعثر على قطعة وأحضر النحاس إلى الطاولة.\\n\\n"
         "§6البناء§r\\nاستخدم المطرقة لاختيار قطعة ثم صوّب، والإطار يوضح مكانها. ابدأ بأرضية. ضع عمود إرساء وادفع تكلفته، وإلا دخل الغرباء وتآكل البناء. استخدم قفل الأعلام على الباب لضبط شيفرته.\\n\\n"

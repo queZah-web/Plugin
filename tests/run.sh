@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # usage: tests/run.sh <bedrock-server-dir> [seed] [--release]
-# SUITE=core|world|arms|base|raid|sites|crew picks the test file, PORT lets several servers run side by side.
+# SUITE=core|world|arms|base|raid|sites|crew|trade picks the test file, PORT lets several servers run side by side.
 # Boots a throwaway world. Default: gameplay tests. --release: only checks that the shipped packs load clean.
 set -euo pipefail
 S=$(realpath "$1"); SEED=${2:-7}; MODE=${3:-}

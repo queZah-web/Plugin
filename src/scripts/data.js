@@ -15,6 +15,7 @@ export const RECIPES = [
   { id: "kelp_cake", cat: "supplies", tier: 0, secs: 4, need: { [H("fibre")]: 8, [H("brine")]: 2 } },
   { id: "chart", cat: "supplies", tier: 0, secs: 5, need: { [H("fibre")]: 6, [H("tar")]: 1 } },
   { id: "mooring_post", cat: "building", tier: 0, secs: 15, need: { [H("timber")]: 60, [H("shale")]: 20 } },
+  { id: "stall", cat: "stations", tier: 0, secs: 15, need: { [H("timber")]: 50, [H("fibre")]: 12, [H("brass")]: 15 } },
   { id: "bench_1", cat: "stations", tier: 0, secs: 20, need: { [H("timber")]: 70, [H("shale")]: 30, [H("brass")]: 10 } },
 
   { id: "iron_hatchet", cat: "tools", tier: 1, secs: 18, study: 30, need: { [H("timber")]: 18, [H("bar")]: 6, [H("sprocket")]: 1 } },
@@ -69,7 +70,7 @@ export const SALVAGE = {
   [H("tarcloth")]: { [H("fibre")]: 4 },
   [H("lockwork")]: { [H("brass")]: 14, [H("bar")]: 3 },
   [H("harbour_seal")]: { [H("brass")]: 10 },
-  [H("hardtack")]: {}, [H("kelp_cake")]: {}, [H("chart")]: {}, [H("rivet")]: {}, [H("scrapshot")]: {}, [H("long_bolt")]: {}, [H("flash")]: {}, [H("tar_pot")]: {}, [H("limpet")]: {}, [H("depth_charge")]: {}, // powder does not go in the breaker
+  [H("hardtack")]: {}, [H("mud_eel")]: {}, [H("kelp_cake")]: {}, [H("chart")]: {}, [H("rivet")]: {}, [H("scrapshot")]: {}, [H("long_bolt")]: {}, [H("flash")]: {}, [H("tar_pot")]: {}, [H("limpet")]: {}, [H("depth_charge")]: {}, // powder does not go in the breaker
 };
 for (const r of RECIPES) {
   if (SALVAGE[r.out] || !r.out.startsWith("hollow:")) continue;
@@ -139,4 +140,38 @@ export const FITTINGS = {
   [H("spyglass_sight")]: { aim: 0.45, zoom: 38 },
   [H("muffler")]: { quiet: 0.3, dmg: 0.9 },
   [H("deep_drum")]: { mag: 1.5, reload: 1.35 },
+};
+
+const B = H("brass"), id = (n) => (n.includes(":") ? n : H(n));
+const sell = (n, amount, brass, stock) => ({ get: [id(n), amount], pay: [B, brass], stock });
+const want = (n, amount, brass, stock) => ({ get: [B, brass], pay: [id(n), amount], stock });
+const swap = (n, amount, m, cost, stock) => ({ get: [id(n), amount], pay: [id(m), cost], stock });
+/** coat = which clothes the keeper wears. Every deal goes `stock` times before the shelf is empty. */
+export const SHOPS = {
+  // Lantern Quay
+  chandler: { coat: 0, deals: [sell("timber", 50, 12, 20), sell("shale", 50, 14, 20), sell("fibre", 30, 8, 20), sell("bar", 10, 16, 15), sell("tar", 10, 14, 15), sell("brine", 20, 9, 15), swap("shale", 30, "timber", 50, 20), swap("timber", 30, "shale", 40, 20)] },
+  wright: { coat: 1, deals: [sell("pipe", 1, 16, 12), sell("plate", 2, 20, 12), sell("sprocket", 1, 26, 10), sell("spring", 1, 26, 10), sell("lockwork", 1, 48, 5), sell("tarcloth", 5, 14, 15)] },
+  armourer: { coat: 1, deals: [sell("gaff", 1, 18, 6), sell("rivet_pistol", 1, 95, 3), sell("deck_sweeper", 1, 110, 2), sell("rivet", 16, 14, 20), sell("scrapshot", 8, 16, 15)] },
+  toolwright: { coat: 1, deals: [sell("rigging_mallet", 1, 10, 6), sell("iron_hatchet", 1, 48, 4), sell("iron_pick", 1, 48, 4), sell("signal_lock", 1, 22, 8), sell("bulkhead_door", 1, 60, 3), sell("minecraft:torch", 8, 6, 20)] },
+  victualler: { coat: 0, deals: [sell("hardtack", 4, 8, 20), sell("kelp_cake", 4, 6, 20), sell("bandage", 2, 10, 15), sell("chart", 1, 5, 10)] },
+  clothier: { coat: 0, deals: [sell("oilskin_hood", 1, 18, 4), sell("oilskin_coat", 1, 32, 4), sell("oilskin_trousers", 1, 24, 4), sell("oilskin_boots", 1, 16, 4), sell("mooring_post", 1, 30, 4), sell("stall", 1, 30, 6)] },
+  buyer: { coat: 3, deals: [want("harbour_seal", 1, 45, 6), want("bar", 10, 6, 20), want("tar", 10, 5, 20), want("tarcloth", 8, 6, 20), want("timber", 60, 4, 20), want("shale", 60, 4, 20)] },
+  gulls: { coat: 3, post: true, deals: [] },
+  // the Keel
+  fence: { coat: 2, deals: [sell("winch_gun", 1, 260, 2), sell("lineman_rifle", 1, 320, 1), sell("long_bolt", 12, 26, 12), sell("muffler", 1, 45, 3), sell("deep_drum", 1, 90, 2)] },
+  powderman: { coat: 2, deals: [sell("flash", 16, 18, 15), sell("tar_pot", 2, 22, 8), sell("limpet", 1, 150, 3)] },
+  broker: { coat: 2, deals: [want("harbour_seal", 1, 60, 3), swap("limpet", 1, "harbour_seal", 3, 2), want("spyglass_sight", 1, 28, 3), swap("lockwork", 2, "harbour_seal", 1, 4)] },
+  cook: { coat: 0, deals: [want("mud_eel", 4, 10, 10), sell("hardtack", 6, 10, 10), swap("kelp_cake", 4, "mud_eel", 2, 10)] },
+  // Crab Pens
+  crabber: { coat: 3, deals: [{ get: ["hollow:shorecrab", 1], pay: [B, 140], stock: 3, mount: true }, sell("kelp_cake", 6, 8, 20)] },
+  eeler: { coat: 3, deals: [want("mud_eel", 3, 10, 20), want("brine", 30, 5, 20), sell("fibre", 20, 5, 20)] },
+  // cisterns
+  keeper: { coat: 0, deals: [swap("bar", 6, "timber", 60, 6), swap("bandage", 1, "fibre", 24, 6), swap("tar", 6, "shale", 40, 6)] },
+  tinker: { coat: 1, deals: [sell("sprocket", 2, 46, 4), sell("spring", 2, 46, 4), sell("spyglass_sight", 1, 85, 2), sell("steel_hatchet", 1, 190, 1), sell("chart", 1, 4, 4), want("pipe", 1, 7, 10)] },
+  // the Lantern Fair
+  captain: { coat: 3, deals: [swap("gale_carbine", 1, "harbour_seal", 9, 1), swap("steel_pick", 1, "harbour_seal", 3, 2), want("harbour_seal", 1, 70, 5)] },
+  smuggler: { coat: 2, deals: [sell("depth_charge", 1, 520, 1), sell("limpet", 1, 130, 3), sell("flash", 24, 24, 10)] },
+  relics: { coat: 1, deals: [sell("diver_helm", 1, 130, 2), sell("diver_plate", 1, 190, 2), sell("diver_greaves", 1, 160, 2), sell("diver_boots", 1, 110, 2)] },
+  gunsmith: { coat: 1, deals: [sell("lineman_rifle", 1, 290, 1), sell("spyglass_sight", 1, 75, 2), sell("long_bolt", 18, 34, 10)] },
+  sweets: { coat: 0, deals: [sell("hardtack", 8, 12, 20), sell("bandage", 4, 17, 10)] },
 };

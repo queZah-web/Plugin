@@ -83,6 +83,7 @@ export const SITE = {
   buildAt: 40,
   tendAt: 90,
   leash: 26,
+  purge: 14,         // guards and monsters are turned away this far outside a town
   respawn: { locker: 25 * 60, strongbox: 45 * 60, drum: 9 * 60, drum_tar: 9 * 60, guard: 15 * 60 },
 };
 
@@ -90,4 +91,21 @@ export const FUMES = {
   gain: 4, fade: 3, rinse: 12, hurtAt: 60, // per second, out of 100
   diver: [0.5, 0.2, 0.15, 0.1],
   oilskin: [0.15, 0.12, 0.1, 0.08],
+};
+
+/** What stands in each 512-block square, west to east, north to south. The middle one is where people arrive. */
+export const CHARTER = [
+  ["drydock", "cistern", "fair", "lighthouse", "brineworks"],
+  ["lighthouse", "den", "lighthouse", "cistern", "drydock"],
+  ["cistern", "brineworks", undefined, "lighthouse", "cistern"],
+  ["brineworks", "pens", "drydock", "quay", "lighthouse"],
+  ["lighthouse", "drydock", "cistern", "brineworks", "drydock"],
+];
+
+export const TRADE = {
+  refill: 1800,                       // seconds until every shelf is full again
+  fair: { every: 7200, open: 1800 },  // the Lantern Fair keeps its own hours
+  tinker: 1200,                       // how long the Tinker stays at one cistern
+  gullFee: 12,
+  stalls: 3, offers: 8, hold: 2000,   // stalls per player, offers per stall, most of one thing in a stall
 };

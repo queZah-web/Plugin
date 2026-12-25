@@ -1,0 +1,105 @@
+import { world, system } from "@minecraft/server";
+import { CHIP } from "./config.js";
+import { NODES, TOOL_POWER, rollLoot } from "./data.js";
+import { between, give, guard, isCreative, stacks, nameOf, wear } from "./util.js";
+
+const rhythm = new Map(); // player id -> { tick, combo }
+const LOG = /(_log|_stem|_wood|_hyphae)$/;
+const GRASS = /^minecraft:(short_grass|tall_grass|fern|large_fern|deadbush|short_dry_grass|tall_dry_grass|bush|seagrass|vine)$/;
+
+function toolOf(item) {
+  const m = /^hollow:(shale|iron|steel)_(hatchet|pick)$/.exec(item?.typeId ?? "");
+  return m ? { power: TOOL_POWER[m[1]], kind: m[2] } : undefined;
+}
+
+/** Steady swinging pays: every hit inside the window is worth a little more. */
+function combo(player) {
+  const last = rhythm.get(player.id);
+  const c = last && system.currentTick - last.tick <= CHIP.comboWindow ? Math.min(last.combo + 1, CHIP.comboMax) : 0;
+  rhythm.set(player.id, { tick: system.currentTick, combo: c });
+  return c;
+}
+
+export function yieldFor(node, item, c) {
+  const tool = toolOf(item);
+  const power = !tool ? 0.35 : tool.kind === node.tool ? tool.power : 0.4;
+  return Math.max(1, Math.round(node.base * power * (1 + c * CHIP.comboStep)));
+}
+
+export function chip(player, block, item) {
+  const node = NODES[block.typeId];
+  if (!node) return;
+  const c = combo(player);
+  const amount = yieldFor(node, item, c);
+  give(player, node.item, amount);
+  if (node.extra) give(player, node.extra[0], node.extra[1]);
+  wear(player);
+
+  const at = block.center();
+  const stage = block.permutation.getState("hollow:wear");
+  if (stage >= 3) {
+    block.setType("minecraft:air");
+    block.dimension.playSound(node.crack, at, { pitch: 0.7, volume: 1 });
+  } else {
+    block.setPermutation(block.permutation.withState("hollow:wear", stage + 1));
+    block.dimension.playSound(node.hit, at, { pitch: 0.85 + c * 0.12, volume: 1 });
+  }
+  player.onScreenDisplay.setActionBar({ rawtext: [{ text: `§6+${amount} §f` }, nameOf(node.item), { text: c ? `  §7${"›".repeat(c)}` : "" }] });
+}
+
+export function spill(dimension, at, table) {
+  for (const [id, n] of rollLoot(table)) for (const s of stacks(id, n)) dimension.spawnItem(s, at);
+}
+
+world.beforeEvents.playerBreakBlock.subscribe(guard("break", (ev) => {
+  const { player, block, itemStack } = ev;
+  if (isCreative(player)) return;
+  if (NODES[block.typeId]) {
+    ev.cancel = true;
+    const { dimension, location, typeId } = block;
+    system.run(guard("chip", () => {
+      const live = dimension.getBlock(location);
+      if (live?.typeId === typeId) chip(player, live, itemStack);
+    }));
+    return;
+  }
+  // Logs come off as timber. Sneak to keep the log whole for building.
+  if (LOG.test(block.typeId) && !player.isSneaking) {
+    ev.cancel = true;
+    const { dimension, location, typeId } = block;
+    const tool = toolOf(itemStack);
+    system.run(guard("log", () => {
+      const live = dimension.getBlock(location);
+      if (live?.typeId !== typeId) return;
+      live.setType("minecraft:air");
+      dimension.playSound("dig.wood", live.center());
+      const n = Math.round(3 * (tool?.kind === "hatchet" ? tool.power : 0.5));
+      give(player, "hollow:timber", n);
+      wear(player);
+      player.onScreenDisplay.setActionBar({ rawtext: [{ text: `§6+${n} §f` }, nameOf("hollow:timber")] });
+    }));
+  }
+}));
+
+world.afterEvents.playerBreakBlock.subscribe(guard("fibre", ({ player, brokenBlockPermutation }) => {
+  if (!isCreative(player) && GRASS.test(brokenBlockPermutation.type.id)) give(player, "hollow:fibre", between(1, 3));
+}));
+
+world.afterEvents.playerLeave.subscribe(({ playerId }) => rhythm.delete(playerId));
+
+export const components = {
+  "hollow:spill": {
+    onPlayerBreak: guard("spill", ({ block, dimension, player }, { params }) => {
+      if (player && isCreative(player)) return;
+      spill(dimension, block.center(), params.table);
+    }),
+  },
+  "hollow:locker": {
+    onPlayerInteract: guard("locker", ({ block, dimension }) => {
+      const at = block.center();
+      block.setType("minecraft:air");
+      dimension.playSound("open.iron_trapdoor", at, { pitch: 0.7 });
+      spill(dimension, at, "locker");
+    }),
+  },
+};

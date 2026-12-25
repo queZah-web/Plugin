@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+"""Builds both packs into build/ and zips dist/Hollowtide.mcaddon.  Needs Pillow."""
+import json
+import os
+import shutil
+import sys
+import uuid
+import zipfile
+from pathlib import Path
+
+from icons import ICONS
+from kit import render
+from lang import BLOCKS, ITEMS, TEXT
+from models import BREAKER, NODES, SINGLE
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = Path(os.environ.get("HOLLOW_OUT", ROOT / "build"))
+BP, RP = OUT / "Hollowtide_BP", OUT / "Hollowtide_RP"
+VERSION, ENGINE, FMT = [0, 1, 0], [1, 26, 70], "1.26.70"
+NS = uuid.UUID("6f0b1d6e-4c0f-4c53-9f3a-7a4a1f1d6c21")
+
+
+def uid(name):
+    return str(uuid.uuid5(NS, name))
+
+
+def put(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if isinstance(data, str):
+        path.write_text(data, encoding="utf-8")
+    elif hasattr(data, "save"):
+        data.save(path)
+    else:
+        path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+# ---------------------------------------------------------------- items
+def digger(kind, speed):
+    own = {"pick": ["node_shale", "node_bloom", "node_brine"], "hatchet": ["node_timber"]}[kind]
+    tag = {"pick": "minecraft:is_pickaxe_item_destructible", "hatchet": "minecraft:is_axe_item_destructible"}[kind]
+    return {"use_efficiency": True, "destroy_speeds": [{"block": f"hollow:{b}", "speed": speed} for b in own]
+            + [{"block": {"tags": f"q.any_tag('{tag}')"}, "speed": speed}]}
+
+
+TOOLS = {  # durability, dig speed, damage, vanilla tier
+    "shale": (110, 3, 3, "stone_tier"), "iron": (320, 6, 5, "iron_tier"), "steel": (820, 9, 6, "diamond_tier"),
+}
+
+
+def item(name):
+    c = {"minecraft:icon": f"hollow_{name}", "minecraft:display_name": {"value": f"item.hollow.{name}"}, "minecraft:max_stack_size": 64}
+    cat = "items"
+    kind = name.split("_")
+    if len(kind) == 2 and kind[0] in TOOLS:
+        dur, speed, dmg, tier = TOOLS[kind[0]]
+        cat = "equipment"
+        c |= {"minecraft:max_stack_size": 1, "minecraft:hand_equipped": True, "minecraft:durability": {"max_durability": dur},
+              "minecraft:damage": dmg + (kind[1] == "hatchet"), "minecraft:digger": digger(kind[1], speed),
+              "minecraft:tags": {"tags": ["minecraft:is_tool", "minecraft:is_" + ("axe" if kind[1] == "hatchet" else "pickaxe"), "minecraft:" + tier]}}
+    elif name == "gaff":
+        cat = "equipment"
+        c |= {"minecraft:max_stack_size": 1, "minecraft:hand_equipped": True, "minecraft:durability": {"max_durability": 160}, "minecraft:damage": 6}
+    elif name == "bandage":
+        c |= {"minecraft:max_stack_size": 16, "minecraft:use_modifiers": {"use_duration": 1.6, "movement_modifier": 0.4},
+              "minecraft:use_animation": "bow", "minecraft:food": {"nutrition": 0, "saturation_modifier": 0, "can_always_eat": True},
+              "hollow:dressing": {}}
+    elif name == "logbook":
+        c |= {"minecraft:max_stack_size": 1, "hollow:logbook": {}}
+    return {"format_version": FMT, "minecraft:item": {"description": {"identifier": f"hollow:{name}", "menu_category": {"category": cat}}, "components": c}}
+
+
+# ---------------------------------------------------------------- blocks
+def solid(b):
+    """Collision went from origin/size to a list of min/max corners (0..16) in 1.26.70."""
+    lo = [b["origin"][0] + 8, b["origin"][1], b["origin"][2] + 8]
+    return [{"min": lo, "max": [lo[i] + b["size"][i] for i in range(3)]}]
+
+
+def block(name, geo, secs, *, blast=3, box=None, extra=None, states=None, perms=None, traits=None, drop=False, cat="nature"):
+    h = box or [14, 14, 14]
+    b = {"origin": [-h[0] / 2, 0, -h[2] / 2], "size": h}
+    desc = {"identifier": f"hollow:{name}", "menu_category": {"category": cat}}
+    if states:
+        desc["states"] = states
+    if traits:
+        desc["traits"] = traits
+    comp = {"minecraft:display_name": f"tile.hollow.{name}", "minecraft:geometry": f"geometry.hollow.{geo}",
+            "minecraft:material_instances": {"*": {"texture": f"hollow_{geo}", "render_method": "opaque"}},
+            "minecraft:collision_box": solid(b), "minecraft:selection_box": b, "minecraft:light_dampening": 0,
+            "minecraft:destructible_by_mining": {"base_time_to_destroy": secs}, "minecraft:destructible_by_explosion": {"explosion_resistance": blast}}
+    if not drop:
+        comp["minecraft:loot"] = "loot_tables/hollow/none.json"
+    comp |= extra or {}
+    out = {"description": desc, "components": comp}
+    if perms:
+        out["permutations"] = perms
+    return {"format_version": FMT, "minecraft:block": out}
+
+
+FACING = {"minecraft:placement_direction": {"enabled_states": ["minecraft:cardinal_direction"], "y_rotation_offset": 180}}
+TURN = [{"condition": f"q.block_state('minecraft:cardinal_direction') == '{d}'", "components": {"minecraft:transformation": {"rotation": [0, a, 0]}}}
+        for d, a in (("north", 0), ("west", 90), ("south", 180), ("east", 270))]
+
+
+def blocks():
+    for name in NODES:
+        heights = [13, 11, 8, 6] if name != "node_brine" else [13, 9, 8, 6]
+        perms = []
+        for s in range(4):
+            b = {"origin": [-7, 0, -6], "size": [14, heights[s], 12]}
+            perms.append({"condition": f"q.block_state('hollow:wear') == {s}", "components": {
+                "minecraft:geometry": f"geometry.hollow.{name}_{s}", "minecraft:selection_box": b, "minecraft:collision_box": solid(b),
+                "minecraft:material_instances": {"*": {"texture": f"hollow_{name}_{s}", "render_method": "opaque"}}}})
+        yield name, block(name, name + "_0", 1.8, states={"hollow:wear": [0, 1, 2, 3]}, perms=perms, extra={"hollow:slot": {}})
+    for name in ("drum", "drum_tar"):
+        yield name, block(name, name, 1.2, box=[12, 15, 12], extra={"hollow:slot": {}, "hollow:spill": {"table": name}})
+    yield "locker", block("locker", "locker", 6, blast=20, box=[16, 13, 11], extra={"hollow:locker": {}}, traits=FACING, perms=TURN)
+    for i in (1, 2, 3):
+        n = f"bench_{i}"
+        yield n, block(n, n, 3, blast=12, box=[16, 12, 16], extra={"hollow:bench": {"tier": i}}, traits=FACING, perms=TURN, drop=True, cat="equipment")
+
+
+# ---------------------------------------------------------------- the breaker
+def breaker():
+    server = {"format_version": "1.21.0", "minecraft:entity": {
+        "description": {"identifier": "hollow:breaker", "is_spawnable": True, "is_summonable": True,
+                        "properties": {"hollow:running": {"type": "bool", "default": False, "client_sync": True}}},
+        "components": {
+            "minecraft:type_family": {"family": ["hollow_machine", "inanimate"]},
+            "minecraft:collision_box": {"width": 1.2, "height": 1.3},
+            "minecraft:health": {"value": 20, "max": 20},
+            "minecraft:damage_sensor": {"triggers": [{"cause": "all", "deals_damage": "no"}]},
+            "minecraft:knockback_resistance": {"value": 1.0},
+            "minecraft:physics": {}, "minecraft:persistent": {}, "minecraft:fire_immune": {},
+            "minecraft:pushable": {"is_pushable": False, "is_pushable_by_piston": False},
+            "minecraft:inventory": {"container_type": "minecart_chest", "inventory_size": 27, "can_be_siphoned_from": False}}}}
+    client = {"format_version": "1.10.0", "minecraft:client_entity": {"description": {
+        "identifier": "hollow:breaker", "materials": {"default": "entity_alphatest"},
+        "textures": {"default": "textures/entity/hollow/breaker"}, "geometry": {"default": "geometry.hollow.breaker"},
+        "render_controllers": ["controller.render.hollow.breaker"], "animations": {"run": "animation.hollow.breaker.run"},
+        "scripts": {"animate": [{"run": "q.property('hollow:running')"}]},
+        "spawn_egg": {"texture": "hollow_breaker_egg"}}}}
+    shake = {str(round(i * .1, 1)): [0, .25 if i % 2 else 0, .2 if i % 4 < 2 else -.2] for i in range(8)}
+    anim = {"format_version": "1.8.0", "animations": {"animation.hollow.breaker.run": {
+        "loop": True, "animation_length": .8,
+        "bones": {"drum": {"rotation": {"0.0": [0, 0, 0], "0.8": [360, 0, 0]}}, "shaker": {"position": {**shake, "0.8": [0, 0, 0]}}}}}}
+    rc = {"format_version": "1.8.0", "render_controllers": {"controller.render.hollow.breaker": {
+        "geometry": "Geometry.default", "materials": [{"*": "Material.default"}], "textures": ["Texture.default"]}}}
+    put(BP / "entities/breaker.json", server)
+    put(RP / "entity/breaker.entity.json", client)
+    put(RP / "animations/breaker.animation.json", anim)
+    put(RP / "render_controllers/breaker.render_controllers.json", rc)
+    put(RP / "textures/entity/hollow/breaker.png", BREAKER.atlas)
+    put(RP / "models/entity/breaker.geo.json", {"format_version": "1.21.0", "minecraft:geometry": [BREAKER.geometry()]})
+
+
+def manifests(test):
+    api, ui = ("2.13.0-beta", "2.5.0-beta") if test else ("2.12.0", "2.4.0")
+    head = lambda n, d: {"name": n, "description": d, "uuid": uid(n), "version": VERSION, "min_engine_version": ENGINE}
+    deps = [{"module_name": "@minecraft/server", "version": api}, {"module_name": "@minecraft/server-ui", "version": ui}]
+    if test:
+        deps.append({"module_name": "@minecraft/server-gametest", "version": "1.0.0-beta"})
+    b, r = head("Hollowtide", "The sea left. It didn't take its wrecks."), head("Hollowtide Resources", "Models, textures and text for Hollowtide.")
+    put(BP / "manifest.json", {"format_version": 2, "header": b, "modules": [
+        {"type": "data", "uuid": uid("bp-data"), "version": VERSION},
+        {"type": "script", "language": "javascript", "uuid": uid("bp-script"), "entry": "scripts/" + ("test.js" if test else "main.js"), "version": VERSION}],
+        "dependencies": [{"uuid": r["uuid"], "version": VERSION}] + deps, "metadata": {"product_type": "addon"}})
+    put(RP / "manifest.json", {"format_version": 2, "header": r, "modules": [{"type": "resources", "uuid": uid("rp"), "version": VERSION}],
+                               "metadata": {"product_type": "addon"}})
+
+
+def main(test=False):
+    shutil.rmtree(OUT, ignore_errors=True)
+    manifests(test)
+    shutil.copytree(ROOT / "src/scripts", BP / "scripts")
+    if test:
+        shutil.copy(ROOT / "tests/test.js", BP / "scripts/test.js")
+    terrain, items_tex, sounds = {}, {}, {}
+    for name in ITEMS:
+        put(BP / f"items/{name}.json", item(name))
+        put(RP / f"textures/items/hollow/{name}.png", ICONS[name])
+        items_tex[f"hollow_{name}"] = {"textures": f"textures/items/hollow/{name}"}
+    for name, data in blocks():
+        put(BP / f"blocks/{name}.json", data)
+        sounds[f"hollow:{name}"] = {"sound": {"node_brine": "amethyst_block", "drum": "copper", "drum_tar": "copper", "locker": "metal", "bench_3": "metal"}.get(
+            name, "stone" if name in ("node_shale", "node_bloom") else "wood")}
+    geos = []
+    for m in [x for v in NODES.values() for x in v] + list(SINGLE.values()):
+        put(RP / f"textures/blocks/hollow/{m.name}.png", m.atlas)
+        terrain[f"hollow_{m.name}"] = {"textures": f"textures/blocks/hollow/{m.name}"}
+        geos.append(m.geometry())
+        if m.name.startswith("bench"):
+            put(RP / f"textures/ui/hollow/{m.name}.png", render([m], 2.7, (80, 80), mid=11))
+    put(RP / "models/blocks/hollow.geo.json", {"format_version": "1.21.0", "minecraft:geometry": geos})
+    put(RP / "textures/items/hollow/breaker_egg.png", render([BREAKER], .9, (24, 24)).resize((16, 16), 0))
+    items_tex["hollow_breaker_egg"] = {"textures": "textures/items/hollow/breaker_egg"}
+    breaker()
+    put(RP / "textures/terrain_texture.json", {"resource_pack_name": "hollow", "texture_name": "atlas.terrain", "padding": 8, "num_mip_levels": 4, "texture_data": terrain})
+    put(RP / "textures/item_texture.json", {"resource_pack_name": "hollow", "texture_name": "atlas.items", "texture_data": items_tex})
+    put(RP / "blocks.json", {"format_version": [1, 1, 0], **sounds})
+    put(BP / "loot_tables/hollow/none.json", {"pools": []})
+    put(BP / "recipes/bar.json", {"format_version": "1.20.10", "minecraft:recipe_furnace": {
+        "description": {"identifier": "hollow:bar"}, "tags": ["furnace", "blast_furnace"], "input": "hollow:bloom", "output": "hollow:bar"}})
+    put(BP / "recipes/logbook.json", {"format_version": "1.20.10", "minecraft:recipe_shapeless": {
+        "description": {"identifier": "hollow:logbook"}, "tags": ["crafting_table"], "ingredients": [{"item": "hollow:timber"}, {"item": "hollow:fibre"}],
+        "unlock": [{"item": "hollow:timber"}], "result": {"item": "hollow:logbook"}}})
+    for i, code in enumerate(("en_US", "ar_SA")):
+        lines = [f"item.hollow.{k}={v[i]}" for k, v in ITEMS.items()] + [f"tile.hollow.{k}={v[i]}" for k, v in BLOCKS.items()] + [f"{k}={v[i]}" for k, v in TEXT.items()]
+        put(RP / f"texts/{code}.lang", "\n".join(lines) + "\n")
+    put(RP / "texts/languages.json", ["en_US", "ar_SA"])
+    put(RP / "texts/language_names.json", [["en_US", "English (US)"], ["ar_SA", "العربية"]])
+    icon = render([BREAKER], 7.5, (256, 256))
+    from PIL import Image
+    back = Image.new("RGBA", icon.size)
+    for y in range(256):
+        for x in range(256):
+            back.putpixel((x, y), (201 - y // 3, 186 - y // 3, 158 - y // 4, 255) if y < 176 else (96, 88, 78, 255))
+    back.alpha_composite(icon)
+    for p in (BP, RP):
+        put(p / "pack_icon.png", back)
+    if test:
+        return
+    (ROOT / "dist").mkdir(exist_ok=True)
+    with zipfile.ZipFile(ROOT / "dist/Hollowtide.mcaddon", "w", zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(OUT.rglob("*")):
+            if f.is_file():
+                z.write(f, f.relative_to(OUT))
+
+
+if __name__ == "__main__":
+    main("--test" in sys.argv)

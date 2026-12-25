@@ -27,6 +27,7 @@ export const RECIPES = [
   { id: "rivet_pistol", cat: "arms", tier: 1, secs: 25, need: { [H("bar")]: 12, [H("timber")]: 10, [H("pipe")]: 1, [H("lockwork")]: 1 } },
   { id: "deck_sweeper", cat: "arms", tier: 1, secs: 25, study: 40, need: { [H("bar")]: 14, [H("timber")]: 24, [H("pipe")]: 2 } },
   { id: "scrapshot", amount: 4, cat: "ammo", tier: 1, secs: 5, need: { [H("shale")]: 4, [H("bar")]: 1, [H("flash")]: 3 } },
+  { id: "tar_pot", amount: 2, cat: "charges", tier: 1, secs: 8, need: { [H("tar")]: 6, [H("shale")]: 6, [H("fibre")]: 4 } },
   { id: "oilskin_hood", cat: "armour", tier: 1, secs: 10, need: { [H("tarcloth")]: 5 } },
   { id: "oilskin_coat", cat: "armour", tier: 1, secs: 14, need: { [H("tarcloth")]: 9, [H("fibre")]: 6 } },
   { id: "oilskin_trousers", cat: "armour", tier: 1, secs: 12, need: { [H("tarcloth")]: 7 } },
@@ -35,6 +36,7 @@ export const RECIPES = [
   { id: "winch_gun", cat: "arms", tier: 2, secs: 40, study: 80, need: { [H("bar")]: 24, [H("pipe")]: 1, [H("spring")]: 2, [H("lockwork")]: 1 } },
   { id: "lineman_rifle", cat: "arms", tier: 2, secs: 45, study: 90, need: { [H("bar")]: 28, [H("timber")]: 30, [H("pipe")]: 3, [H("lockwork")]: 1 } },
   { id: "long_bolt", amount: 6, cat: "ammo", tier: 2, secs: 6, need: { [H("bar")]: 2, [H("flash")]: 4 } },
+  { id: "limpet", cat: "charges", tier: 2, secs: 30, study: 90, need: { [H("flash")]: 24, [H("bar")]: 8, [H("tar")]: 4, [H("lockwork")]: 1 } },
   { id: "muffler", cat: "arms", tier: 2, secs: 15, need: { [H("pipe")]: 1, [H("tarcloth")]: 3 } },
   { id: "spyglass_sight", cat: "arms", tier: 2, secs: 20, study: 50, need: { [H("brine")]: 8, [H("brass")]: 20, [H("plate")]: 1 } },
   { id: "deep_drum", cat: "arms", tier: 2, secs: 20, study: 50, need: { [H("bar")]: 8, [H("spring")]: 2, [H("plate")]: 1 } },
@@ -47,12 +49,13 @@ export const RECIPES = [
   { id: "sprocket", cat: "parts", tier: 2, secs: 14, study: 45, need: { [H("bar")]: 4, [H("brass")]: 12 } },
   { id: "bench_3", cat: "stations", tier: 2, secs: 60, need: { [H("bar")]: 55, [H("brass")]: 240, [H("spring")]: 4, [H("plate")]: 6 } },
 
+  { id: "depth_charge", cat: "charges", tier: 3, secs: 60, study: 180, need: { [H("flash")]: 64, [H("bar")]: 24, [H("plate")]: 3, [H("lockwork")]: 2 } },
   { id: "gale_carbine", cat: "arms", tier: 3, secs: 60, study: 160, need: { [H("bar")]: 40, [H("plate")]: 2, [H("spring")]: 4, [H("lockwork")]: 2 } },
   { id: "steel_hatchet", cat: "tools", tier: 3, secs: 30, study: 110, need: { [H("bar")]: 15, [H("spring")]: 2, [H("plate")]: 2 } },
   { id: "steel_pick", cat: "tools", tier: 3, secs: 30, study: 110, need: { [H("bar")]: 18, [H("spring")]: 2, [H("plate")]: 3 } },
 ].map((r) => ({ out: H(r.id), amount: 1, ...r }));
 
-export const CATEGORIES = ["tools", "building", "arms", "ammo", "armour", "supplies", "parts", "stations"];
+export const CATEGORIES = ["tools", "building", "arms", "ammo", "charges", "armour", "supplies", "parts", "stations"];
 export const recipe = (id) => RECIPES.find((r) => r.id === id);
 
 /** What the breaker tears out of one item. Fractions are a chance for one more. */
@@ -63,7 +66,7 @@ export const SALVAGE = {
   [H("plate")]: { [H("brass")]: 3, [H("bar")]: 3 },
   [H("tarcloth")]: { [H("fibre")]: 4 },
   [H("lockwork")]: { [H("brass")]: 14, [H("bar")]: 3 },
-  [H("rivet")]: {}, [H("scrapshot")]: {}, [H("long_bolt")]: {}, [H("flash")]: {}, // powder does not go in the breaker
+  [H("rivet")]: {}, [H("scrapshot")]: {}, [H("long_bolt")]: {}, [H("flash")]: {}, [H("tar_pot")]: {}, [H("limpet")]: {}, [H("depth_charge")]: {}, // powder does not go in the breaker
 };
 for (const r of RECIPES) {
   if (SALVAGE[r.out] || !r.out.startsWith("hollow:")) continue;
@@ -86,7 +89,7 @@ export const LOOT = {
       ["iron_hatchet", 1, 1, 6], ["iron_pick", 1, 1, 6], ["steel_hatchet", 1, 1, 1], ["steel_pick", 1, 1, 1],
       ["lockwork", 1, 1, 10], ["rivet", 12, 24, 12], ["scrapshot", 4, 10, 8], ["long_bolt", 6, 14, 5],
       ["rivet_pistol", 1, 1, 5], ["deck_sweeper", 1, 1, 4], ["winch_gun", 1, 1, 2], ["lineman_rifle", 1, 1, 1],
-      ["spyglass_sight", 1, 1, 3], ["deep_drum", 1, 1, 3], ["diver_helm", 1, 1, 2], ["diver_plate", 1, 1, 1]],
+      ["tar_pot", 1, 3, 6], ["limpet", 1, 1, 2], ["spyglass_sight", 1, 1, 3], ["deep_drum", 1, 1, 3], ["diver_helm", 1, 1, 2], ["diver_plate", 1, 1, 1]],
   },
 };
 

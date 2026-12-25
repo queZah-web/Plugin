@@ -10,11 +10,12 @@ import "./arms.js";
 import * as mooring from "./mooring.js"; // before hull and doors: strangers are turned away first
 import * as hull from "./hull.js";
 import * as doors from "./doors.js";
+import * as raid from "./raid.js";
 
 system.beforeEvents.startup.subscribe(({ blockComponentRegistry, itemComponentRegistry, customCommandRegistry }) => {
   for (const [id, c] of Object.entries({ ...gather.components, ...menu.blockComponents, ...hull.blockComponents, ...doors.blockComponents, ...mooring.blockComponents })) blockComponentRegistry.registerCustomComponent(id, c);
   blockComponentRegistry.registerCustomComponent("hollow:slot", { onBreak: guard("slot", ({ block }) => emptied(block.location)) });
-  for (const [id, c] of Object.entries({ ...menu.itemComponents, ...hull.itemComponents, ...doors.itemComponents })) itemComponentRegistry.registerCustomComponent(id, c);
+  for (const [id, c] of Object.entries({ ...menu.itemComponents, ...hull.itemComponents, ...doors.itemComponents, ...raid.itemComponents })) itemComponentRegistry.registerCustomComponent(id, c);
   itemComponentRegistry.registerCustomComponent("hollow:dressing", {
     onConsume: guard("dressing", ({ source }) => {
       source.addEffect("regeneration", 100, { amplifier: 1, showParticles: false });

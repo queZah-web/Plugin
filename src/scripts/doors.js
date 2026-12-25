@@ -102,6 +102,7 @@ export function unhang(dim, at, perm, player) {
   for (const y of [lo.y, lo.y + 1]) { const b = dim.getBlock({ ...lo, y }); if (isDoor(b)) b.setType("minecraft:air"); }
   const locked = !!load(world, lkey(lo), undefined);
   world.setDynamicProperty(lkey(lo), undefined);
+  world.setDynamicProperty(`hollow:h:${lo.x}:${lo.y}:${lo.z}`, undefined);
   if (!player || isCreative(player)) return;
   give(player, `hollow:${DOOR.exec(perm.type.id)[1]}_door`, 1);
   if (locked) give(player, LOCK, 1);

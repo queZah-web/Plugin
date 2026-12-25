@@ -185,6 +185,52 @@ def mooring():
     return m
 
 
+def ring(m, y, h, r, mat, bone="root"):
+    """Eight flat sides out of four boxes, with the lids kept a hair apart."""
+    d, lift = r * .8284, 0
+    for w, l in ((2 * r, d), (d, 2 * r)):
+        for ry in (0, 45):
+            lift += .04
+            m.box((-w / 2, y - lift / 2, -l / 2), (w, h + lift, l), mat, rot=[0, ry, 0] if ry else None, bone=bone)
+
+
+def limpet():
+    """Looks the same from both sides, so it sits right on any face."""
+    m = Model("limpet", 95)
+    m.bone("turn", [0, 5, 0])
+    m.bone("tilt", [0, 5, 0], "turn")
+    ring(m, 2.5, 5, 4.6, "signal:grime", "tilt")
+    ring(m, 4, 2, 5.4, "iron:grime", "tilt")
+    for x in (-3.6, 1.6):
+        for z in (-3.6, 1.6):
+            m.box((x, 1.5, z), (2, 7, 2), "tar", bone="tilt")
+    m.box((-1.5, 1, -1.5), (3, 8, 3), "brass:plate", bone="tilt")
+    return m
+
+
+def depth_charge():
+    m = Model("depth_charge", 96)
+    ring(m, 1, 14, 5, "tar:grime")
+    ring(m, 6, 3, 5.4, "signal")
+    for y in (0, 14):
+        ring(m, y, 2, 6, "iron:grime")
+    m.box((-2, 16, -2), (4, 2, 4), "brass:plate")
+    m.box((-1, 18, -1), (2, 1, 2), "signal")
+    m.box((-7.2, 10, -1), (2, 3, 2), "rope:coil")
+    m.box((5.2, 10, -1), (2, 3, 2), "rope:coil")
+    return m
+
+
+def tar_pot():
+    m = Model("tar_pot", 97)
+    m.box((-3, 0, -3), (6, 5, 6), "rust:grime")
+    m.box((-2, 5, -2), (4, 2, 4), "rust:grime", faces={"up": "tar"})
+    m.box((-2.5, 6.5, -2.5), (5, 1, 5), "rope:coil", faces={"up": "tar"})
+    m.box((-.5, 7, -.5), (1, 3, 1), "signal", rot=[0, 0, 14])
+    return m
+
+
+CHARGES = [limpet(), depth_charge(), tar_pot()]
 NODES = {
     "node_shale": rocks("node_shale", 11, "shale"),
     "node_bloom": rocks("node_bloom", 12, "shale", "bloom:rock"),

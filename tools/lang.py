@@ -20,6 +20,7 @@ ITEMS = {
     "diver_greaves": ("Diver's Greaves", "واقي ساق الغوّاص"), "diver_boots": ("Lead Boots", "حذاء رصاصي"),
     "rigging_mallet": ("Rigging Mallet", "مطرقة البنّاء"), "signal_lock": ("Signal Lock", "قفل الأعلام"),
     "timber_door": ("Timber Door", "باب خشبي"), "bulkhead_door": ("Bulkhead Door", "باب حجرة حديدي"),
+    "tar_pot": ("Tar Pot", "جرّة قطران"), "limpet": ("Limpet Charge", "لغم لاصق"), "depth_charge": ("Depth Charge", "شحنة أعماق"),
     "bandage": ("Salt Dressing", "ضماد ملحي"), "logbook": ("Salvor's Logbook", "دفتر المنقّب"),
 }
 BLOCKS = {
@@ -70,6 +71,14 @@ TEXT = {
     "hollow.lock.wrong": ("Wrong flags.", "أعلام خاطئة."), "hollow.lock.change": ("Change the flags", "غيّر الأعلام"), "hollow.lock.remove": ("Take the lock off", "أزل القفل"),
     "hollow.flag.anchor": ("Anchor", "مرساة"), "hollow.flag.gull": ("Gull", "نورس"), "hollow.flag.wave": ("Wave", "موجة"),
     "hollow.flag.sun": ("Sun", "شمس"), "hollow.flag.bell": ("Bell", "جرس"), "hollow.flag.star": ("Star", "نجمة"),
+    "hollow.cat.charges": ("Charges", "متفجرات"),
+    "entity.hollow:limpet.name": ("Limpet Charge", "لغم لاصق"), "entity.hollow:depth_charge.name": ("Depth Charge", "شحنة أعماق"), "entity.hollow:tar_pot.name": ("Tar Pot", "جرّة قطران"),
+    "hollow.raid.alarm": ("Your mooring at %s is under attack!", "عمود الإرساء عند %s يتعرض لهجوم!"),
+    "hollow.raid.pry": ("Coming loose... %s more", "بدأ ينفك... بقي %s"), "hollow.raid.pried": ("Pried off", "تم نزعه"),
+    "hollow.raid.log": ("Watch log", "سجل الهجمات"), "hollow.raid.quiet": ("All quiet.", "كل شيء هادئ."),
+    "hollow.raid.ago": ("%s min ago", "قبل %s دقيقة"), "hollow.raid.lost": ("%s pieces lost", "خسائر: %s"),
+    "hollow.err.siege": ("Under attack. Wait for it to settle.", "المكان تحت الهجوم. انتظر حتى يهدأ."),
+    "hollow.err.nowall": ("It needs something to hold on to.", "يحتاج سطحاً يلتصق به."), "hollow.err.flat": ("Set it down on a floor.", "ضعها على أرضية."),
     "hollow.cat.arms": ("Arms", "أسلحة"), "hollow.cat.ammo": ("Ammunition", "ذخيرة"), "hollow.cat.armour": ("Armour", "دروع"),
     "hollow.ui.smith": ("Fit the gun in hand", "ركّب على السلاح في يدك"),
     "hollow.ui.smith_help": ("%s of %s mounts used. Pick a fitting to mount it or take it off.", "المستخدم %s من %s. اختر قطعة لتركيبها أو إزالتها."),
@@ -102,11 +111,13 @@ TEXT = {
         "§6Hull breaker§r\\nFound inside wrecks. Fill the top row, hit the machine to start it, take the pieces from the lower rows.\\n\\n"
         "§6Plans§r\\nSome things must be studied first: find one, bring brass to a bench.\\n\\n"
         "§6Building§r\\nUse the rigging mallet to pick a piece, then aim: the outline shows where it goes. Start with a floor. Place a mooring post and keep it paid, or strangers and rot get in. Use a signal lock on a door to set its flags.\\n\\n"
+        "§6Raiding§r\\nTar pots burn timber. A limpet charge sticks to walls and doors; a depth charge opens up iron. Knock a ticking charge a few times to pry it off, but never shoot it. The post rings when it is hit and keeps a log. A base whose crew is away takes less damage.\\n\\n"
         "§6Guns§r\\nHold use to fire, hit to reload, sneak to steady your aim. Fast walking and long bursts throw shots wide. Drums can be shot open.",
         "§6التجميع§r\\nاضرب الصخور وأكوام الخشب. الضرب بإيقاع ثابت يعطي أكثر. الأشجار تعطي خشباً، وانحنِ إذا أردت الجذع كاملاً. اقطع العشب للألياف.\\n\\n"
         "§6الخردة§r\\nاكسر البراميل وافتح الخزائن. النحاس لا يأتي إلا من الخردة.\\n\\n"
         "§6كسّارة الحطام§r\\nتجدها داخل السفن. ضع الأغراض في الصف الأول، واضرب الآلة لتشغيلها، وخذ الناتج من الصفوف السفلية.\\n\\n"
         "§6المخططات§r\\nبعض الأشياء تحتاج دراسة أولاً: اعثر على قطعة وأحضر النحاس إلى الطاولة.\\n\\n"
         "§6البناء§r\\nاستخدم المطرقة لاختيار قطعة ثم صوّب، والإطار يوضح مكانها. ابدأ بأرضية. ضع عمود إرساء وادفع تكلفته، وإلا دخل الغرباء وتآكل البناء. استخدم قفل الأعلام على الباب لضبط شيفرته.\\n\\n"
+        "§6الغارات§r\\nجرّة القطران تحرق الخشب. اللغم اللاصق يلتصق بالجدران والأبواب، وشحنة الأعماق للحديد. اضرب المتفجرة عدة مرات لنزعها، لكن لا تطلق عليها النار. العمود يدق عند الهجوم ويحفظ سجلاً. القاعدة التي غاب طاقمها تتلقى ضرراً أقل.\\n\\n"
         "§6الأسلحة§r\\nاضغط مطولاً للإطلاق، واضرب لإعادة التلقيم، وانحنِ لتثبيت التصويب. الحركة والرشقات الطويلة تشتت الطلقات. البراميل تنفجر بالرصاص."),
 }

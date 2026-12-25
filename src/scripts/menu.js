@@ -96,7 +96,7 @@ async function gunsmith(player, tier) {
 export async function openBench(player, tier) {
   const cats = CATEGORIES.filter((c) => RECIPES.some((r) => r.cat === c && r.tier <= tier));
   const form = new ActionFormData().title(tier ? nameOf(`hollow:bench_${tier}`) : nameOf("hollow:logbook"));
-  for (const c of cats) form.button(t(`hollow.cat.${c}`), `textures/items/hollow/${{ tools: "iron_pick", building: "rigging_mallet", arms: "rivet_pistol", ammo: "rivet", armour: "diver_helm", supplies: "bandage", parts: "sprocket", stations: "timber" }[c]}`);
+  for (const c of cats) form.button(t(`hollow.cat.${c}`), `textures/items/hollow/${{ tools: "iron_pick", building: "rigging_mallet", arms: "rivet_pistol", ammo: "rivet", charges: "limpet", armour: "diver_helm", supplies: "bandage", parts: "sprocket", stations: "timber" }[c]}`);
   form.button(t("hollow.ui.queue"), "textures/items/hollow/spring");
   form.button(t("hollow.ui.guide"), "textures/items/hollow/logbook");
   if (tier) form.button(t("hollow.ui.smith"), "textures/items/hollow/lockwork");

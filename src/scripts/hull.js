@@ -3,7 +3,7 @@
 import { world, system, BlockPermutation } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
 import { HULL } from "./config.js";
-import { barred, claimAt, isCrew, sheltered } from "./claims.js";
+import { barred, besieged, claimAt, isCrew, sheltered } from "./claims.js";
 import { LEAVES, SOFT, isNatural } from "./scatter.js";
 import { nearest } from "./wreck.js";
 import { count, every, give, guard, inventoryOf, isCreative, nameOf, t, take } from "./util.js";
@@ -168,6 +168,7 @@ export function rework(player, job, hit, face) {
   const tier = tierOf(hit), dim = player.dimension;
   if (!tier) return "hollow.err.nothull";
   if (barred(player, hit.location)) return "hollow.claim.barred";
+  if (job !== "demolish" && besieged(claimAt(hit.location))) return "hollow.err.siege";
   let blocks = region(hit, face);
   if (job === "upgrade") {
     if (tier === 4 || hit.typeId === "hollow:hull_step") return "hollow.err.top";

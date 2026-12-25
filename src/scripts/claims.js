@@ -1,6 +1,6 @@
 // A mooring post claims the ground around it. Paid ground cannot be touched by strangers and does not rot.
 import { world, system, BlockTypes, BlockVolume } from "@minecraft/server";
-import { CLAIM } from "./config.js";
+import { CLAIM, RAID } from "./config.js";
 import { give, guard, inventoryOf, count, isCreative, now, overworld, take, every, t } from "./util.js";
 
 let index; // key -> { x, y, z, owner, name, crew: { id: name }, open, until, grace, weight }
@@ -58,6 +58,28 @@ export function found(player, at) {
   return c;
 }
 export const abandon = (at) => { const c = postAt(at); if (c) forget(c); return c; };
+
+export const crewOnline = (c) => world.getPlayers().some((p) => isCrew(c, p));
+/** Ground that was hit moments ago cannot be patched up yet. */
+export const besieged = (c) => !!c && now() - (c.hit ?? 0) < RAID.siege;
+
+const rung = new Map();
+/** Writes the watch log and wakes the crew. */
+export function alarm(c, what, lost) {
+  const live = postAt(c), at = now();
+  const last = (c.log ??= [])[0];
+  if (last && last[1] === what && at - last[0] < 60) { last[0] = at; last[2] += lost; } else c.log.unshift([at, what, lost]);
+  c.log.length = Math.min(c.log.length, 8);
+  c.hit = at;
+  if (live) store(c); // the post may just have gone up with everything else
+  if (at - (rung.get(keyOf(c)) ?? 0) < 15) return;
+  rung.set(keyOf(c), at);
+  overworld().playSound("block.bell.hit", c, { volume: 4, pitch: 0.7 });
+  for (const p of world.getPlayers()) if (isCrew(c, p)) {
+    p.sendMessage({ rawtext: [{ text: "§c" }, t("hollow.raid.alarm", `${c.x} ${c.z}`)] });
+    p.playSound("block.bell.hit", { pitch: 0.7, volume: 1 });
+  }
+}
 
 /** Counts hull blocks per tier. Undefined while part of the claim is not loaded. */
 export function survey(c) {
@@ -137,5 +159,6 @@ function deny(ev, player, usable) {
 
 export function dropPost(player, block) {
   abandon(block.location);
+  world.setDynamicProperty(`hollow:h:${block.x}:${block.y}:${block.z}`, undefined);
   if (player && !isCreative(player)) give(player, "hollow:mooring_post", 1);
 }

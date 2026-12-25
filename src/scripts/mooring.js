@@ -22,6 +22,13 @@ async function crewMenu(player, at) {
   return menu(player, at);
 }
 
+async function watchLog(player, at) {
+  const log = postAt(at)?.log ?? [], body = [];
+  for (const [when, what, lost] of log) body.push({ text: "§6" }, t("hollow.raid.ago", Math.max(1, Math.round((now() - when) / 60))), { text: "§r  " }, nameOf(`hollow:${what}`), { text: "  " }, t("hollow.raid.lost", lost), { text: "\n" });
+  const form = new ActionFormData().title(t("hollow.raid.log")).body(body.length ? { rawtext: body } : t("hollow.raid.quiet")).button(t("hollow.ui.back"));
+  if ((await show(player, form)) !== undefined) return menu(player, at);
+}
+
 async function menu(player, at) {
   const c = postAt(at);
   if (!c) return;
@@ -48,6 +55,7 @@ async function menu(player, at) {
       player.playSound("random.anvil_use", { pitch: 1.4, volume: 0.5 });
       return menu(player, at);
     });
+    add(t("hollow.raid.log"), () => watchLog(player, at));
     if (c.owner === player.id) {
       add(t(c.open ? "hollow.claim.close" : "hollow.claim.open"), (l) => { l.open = !l.open; store(l); return menu(player, at); });
       add(t("hollow.claim.crew"), () => crewMenu(player, at));

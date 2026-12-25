@@ -174,6 +174,7 @@ function shoot(player, spec, bloom) {
 /** Fast guns outrun the half second of hurt immunity, so the rest is held back and paid out after it. */
 export function wound(entity, amount, by) {
   if (!entity.isValid) return false;
+  if (entity.hasTag("hollow_fuse")) { entity.setDynamicProperty("hollow:left", 0); return true; } // a bullet settles it
   if (entity.typeId === "minecraft:player" && (!world.gameRules.pvp || isCreative(entity))) return false;
   const w = wounds.get(entity.id);
   if (w) { w.amount += amount; w.by = by; return true; }

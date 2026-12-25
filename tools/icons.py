@@ -167,6 +167,15 @@ I().rows(1, [(4, 11)] * 14, "iron", 3).rows(3, [(6, 9), (6, 9), (6, 9)], "brass"
     .px(5, 2, "rust", 3).px(10, 7, "brass", 5).px(5, 11, "rust", 4).done("bulkhead_door")
 
 
+I().rows(7, [(4, 11), (3, 12), (3, 12), (3, 12), (3, 12), (4, 11), (5, 10)], "rust", 2).rows(5, [(5, 10), (5, 10)], "rope", 3).line(8, 4, 10, 1, "rope", 4) \
+    .px(11, 1, "signal", 5).px(10, 0, "brass", 5).line(5, 8, 5, 11, "rust", 4).rows(9, [(7, 9), (8, 10)], "tar", 2).done("tar_pot")
+I().rows(2, [(6, 9), (4, 11), (3, 12), (2, 13), (2, 13), (2, 13), (2, 13), (2, 13), (2, 13), (3, 12), (4, 11), (6, 9)], "signal", 2) \
+    .rows(6, [(6, 9), (6, 9), (6, 9), (6, 9)], "brass", 3).px(3, 3, "tar", 3).px(12, 3, "tar", 2).px(3, 12, "tar", 3).px(12, 12, "tar", 2) \
+    .line(4, 5, 6, 3, "signal", 4).px(7, 7, "tar", 1).px(8, 8, "tar", 1).done("limpet")
+I().rows(2, [(4, 11), (3, 12)], "iron", 3).rows(4, [(4, 11)] * 8, "tar", 3).rows(12, [(3, 12), (4, 11)], "iron", 3).rows(7, [(4, 11), (4, 11)], "signal", 3) \
+    .px(6, 7, "tar", 1).px(7, 8, "tar", 1).px(10, 7, "tar", 1).px(9, 8, "tar", 1).rows(0, [(7, 8), (6, 9)], "brass", 4).done("depth_charge")
+
+
 # --- guns: drawn flat as (from, to, bottom, top, ramp, value) along the barrel, then laid on the diagonal
 def gun(name, parts):
     im, c = Image.new("RGBA", (32, 32)), .7071

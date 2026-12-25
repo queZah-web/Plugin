@@ -58,3 +58,19 @@ export const HULL = {
   piling: 6,         // how far a floor may stand above the ground
   wreckGap: 30,
 };
+
+export const RAID = {
+  // Four strains break a block, and strain = power / toughness.
+  tough: [1, 2, 4, 8],
+  door: { timber: 1, bulkhead: 3 },
+  post: 2,
+  offline: 0.6,      // how much of a blast gets through while none of the crew is on
+  siege: 30,         // seconds after a hit before the mallet can mend or upgrade
+  wreckGap: 34,      // wrecks belong to everyone
+  // fuse in ticks, pry = knocks to take it off again
+  charges: {
+    limpet: { name: "limpet", power: 4, radius: 2.3, harm: 22, fuse: 160, pry: 3, sound: "hollow.blast.small", loud: 4 },
+    depth_charge: { name: "depth_charge", power: 18, radius: 4.2, harm: 40, fuse: 280, pry: 6, sound: "hollow.blast.big", loud: 6 },
+  },
+  fire: { seconds: 7, radius: 2, power: 0.5 },
+};

@@ -13,12 +13,12 @@ from hulls import GLYPHS, HULLS, glyph
 from icons import ICONS
 from kit import render
 from lang import BLOCKS, ITEMS, TEXT
-from models import BREAKER, DOORS, NODES, SINGLE
+from models import BREAKER, CHARGES, DOORS, NODES, SINGLE
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(os.environ.get("HOLLOW_OUT", ROOT / "build"))
 BP, RP = OUT / "Hollowtide_BP", OUT / "Hollowtide_RP"
-VERSION, ENGINE, FMT = [0, 3, 0], [1, 26, 70], "1.26.70"
+VERSION, ENGINE, FMT = [0, 4, 0], [1, 26, 70], "1.26.70"
 NS = uuid.UUID("6f0b1d6e-4c0f-4c53-9f3a-7a4a1f1d6c21")
 
 
@@ -84,6 +84,14 @@ def item(name):
     elif name == "rigging_mallet":
         cat = "equipment"
         c |= {"minecraft:max_stack_size": 1, "minecraft:hand_equipped": True, "hollow:mallet": {}}
+    elif name in ("limpet", "depth_charge"):
+        cat = "equipment"
+        c |= {"minecraft:max_stack_size": 8 if name == "limpet" else 2, "hollow:charge": {}}
+    elif name == "tar_pot":
+        cat = "equipment"
+        c |= {"minecraft:max_stack_size": 8, "minecraft:projectile": {"projectile_entity": "hollow:tar_pot", "minimum_critical_power": 1.5},
+              "minecraft:throwable": {"do_swing_animation": True, "launch_power_scale": 1.0, "max_launch_power": 1.0},
+              "minecraft:cooldown": {"category": "tar_pot", "duration": 1.0}}
     elif name.endswith("_door"):
         c |= {"minecraft:max_stack_size": 8, "hollow:hang": {}}
     elif name == "signal_lock":
@@ -218,6 +226,38 @@ def breaker():
     put(RP / "models/entity/breaker.geo.json", {"format_version": "1.21.0", "minecraft:geometry": [BREAKER.geometry()]})
 
 
+def charges():
+    limpet, depth, pot = CHARGES
+    turn = "q.property('hollow:side') == 2 ? 180 : q.property('hollow:side') == 4 ? 90 : q.property('hollow:side') == 5 ? -90 : 0"
+    anims = {"animation.hollow.limpet.sit": {"loop": True, "bones": {
+        "turn": {"rotation": [0, turn, 0]}, "tilt": {"rotation": ["q.property('hollow:side') > 1 ? 90 : 0", 0, 0]}}}}
+    put(RP / "animations/charges.animation.json", {"format_version": "1.8.0", "animations": anims})
+    for m in CHARGES:
+        fused = m is not pot
+        desc = {"identifier": f"hollow:{m.name}", "is_spawnable": False, "is_summonable": True}
+        comp = {"minecraft:type_family": {"family": ["hollow_charge", "inanimate"] if fused else ["inanimate"]},
+                "minecraft:collision_box": {"width": .6 if m is limpet else .8, "height": .6 if m is limpet else 1.1} if fused else {"width": .3, "height": .3}}
+        if fused:
+            comp |= {"minecraft:health": {"value": 20, "max": 20}, "minecraft:damage_sensor": {"triggers": [{"cause": "all", "deals_damage": "no"}]},
+                     "minecraft:knockback_resistance": {"value": 1.0}, "minecraft:persistent": {}, "minecraft:fire_immune": {},
+                     "minecraft:pushable": {"is_pushable": False, "is_pushable_by_piston": False}}
+        else:
+            comp |= {"minecraft:physics": {}, "minecraft:projectile": {"power": 1.1, "gravity": .05, "angle_offset": -8.0, "inertia": .99,
+                                                                       "on_hit": {"impact_damage": {"damage": 2, "destroy_on_hit": True}, "remove_on_hit": {}}}}
+        if m is depth:
+            comp["minecraft:physics"] = {}
+        if m is limpet:
+            desc["properties"] = {"hollow:side": {"type": "int", "range": [0, 5], "default": 0, "client_sync": True}}
+        put(BP / f"entities/{m.name}.json", {"format_version": "1.21.0", "minecraft:entity": {"description": desc, "components": comp}})
+        cd = {"identifier": f"hollow:{m.name}", "materials": {"default": "entity_alphatest"}, "textures": {"default": f"textures/entity/hollow/{m.name}"},
+              "geometry": {"default": f"geometry.hollow.{m.name}"}, "render_controllers": ["controller.render.hollow.breaker"]}
+        if m is limpet:
+            cd |= {"animations": {"sit": "animation.hollow.limpet.sit"}, "scripts": {"animate": ["sit"]}}
+        put(RP / f"entity/{m.name}.entity.json", {"format_version": "1.10.0", "minecraft:client_entity": {"description": cd}})
+        put(RP / f"textures/entity/hollow/{m.name}.png", m.atlas)
+        put(RP / f"models/entity/{m.name}.geo.json", {"format_version": "1.21.0", "minecraft:geometry": [m.geometry()]})
+
+
 def armour():
     for kind in SETS:
         for i, sheet in enumerate(sheets(kind), 1):
@@ -268,8 +308,8 @@ def effects():
 
 def sounds():
     shutil.copytree(ROOT / "assets/sounds", RP / "sounds/hollow")
-    far = {"pistol": 56, "sweeper": 72, "winch": 56, "rifle": 110, "carbine": 80}
-    defs = {f"hollow.gun.{f.stem}": {"category": "player", "min_distance": far.get(f.stem, 16) / 8, "max_distance": far.get(f.stem, 16),
+    far = {"pistol": 56, "sweeper": 72, "winch": 56, "rifle": 110, "blast_small": 160, "blast_big": 256, "beep": 24, "carbine": 80}
+    defs = {(f"hollow.{f.stem.replace('_', '.')}" if f.stem.startswith("blast") else f"hollow.gun.{f.stem}"): {"category": "player", "min_distance": far.get(f.stem, 16) / 8, "max_distance": far.get(f.stem, 16),
                                      "sounds": [{"name": f"sounds/hollow/{f.stem}"}]} for f in sorted((ROOT / "assets/sounds").glob("*.ogg"))}
     put(RP / "sounds/sound_definitions.json", {"format_version": "1.20.20", "sound_definitions": defs})
 
@@ -322,6 +362,7 @@ def main(test=False):
     items_tex["hollow_breaker_egg"] = {"textures": "textures/items/hollow/breaker_egg"}
     breaker()
     armour()
+    charges()
     effects()
     sounds()
     put(RP / "textures/terrain_texture.json", {"resource_pack_name": "hollow", "texture_name": "atlas.terrain", "padding": 8, "num_mip_levels": 4, "texture_data": terrain})

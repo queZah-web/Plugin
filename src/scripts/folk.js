@@ -30,7 +30,7 @@ const missed = new Map();
 onTown((dim, s, spec, middle) => {
   const here = dim.getEntities({ families: ["hollow_folk"], location: { x: s.x, y: s.y + 2, z: s.z }, maxDistance: 60 });
   spec.folk.forEach((f, i) => {
-    const tag = `${TAG}${f[3]}:${s.x}:${s.z}:${i}`, home = middle(f), [one, ...spare] = here.filter((e) => e.hasTag(tag));
+    const tag = `${TAG}${f[3]}:${s.x}:${s.z}:${i}`, home = middle(f), [one, ...spare] = here.filter((e) => e.isValid && e.hasTag(tag));
     for (const e of spare) e.remove();
     const due = present(f[3], s);
     if (one) {

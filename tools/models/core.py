@@ -201,6 +201,15 @@ def paint(mat, w, h, face, pal, seed, dec):
     elif kind == "trim":
         col = ramp(pal["trim"], (.8 - .4 * v + (fine - .5) * .15) * light)
         col[(y == h - 1)] *= .5
+    elif kind == "slash":  # crescent of light around the top centre of the picture (the entity)
+        r = np.hypot((u - .5) * w, v * h) / h
+        ang = np.abs(np.arctan2((u - .5) * w, v * h)) / (np.pi / 2)  # 0 = straight ahead, 1 = to the side
+        thick = .30 * np.clip(1 - (ang / .92) ** 2, 0, 1)
+        t = (r - (1 - thick)) / np.maximum(thick, 1e-6)
+        col = ramp([pal["glow"][0], pal["glow"][1], pal["glow"][2], "ffffff"], t)
+        a[(t < 0) | (r > 1) | (ang > .92)] = 0
+        a[(t < .35) & ((x + y) % 2 == 0)] = 0
+        if opt == "claw": a[(np.floor(t * 6) % 2) == 1] = 0
     elif kind == "wing":
         half = np.sin(np.pi * np.clip(u, 0, 1) ** .75) ** .7 * .48 + .02  # insect wing, root at u=0
         r = np.abs(v - .5) / half
@@ -254,7 +263,8 @@ def build(model):
             for f in FACES:
                 w, h = face_size(b, f)
                 if not w or not h or (b.only and f not in b.only): continue
-                pw, ph = max(1, round(w * DENSITY)), max(1, round(h * DENSITY))
+                k = 1 if b.mat.startswith("slash") else DENSITY
+                pw, ph = max(1, round(w * k)), max(1, round(h * k))
                 flip = getattr(b, "flip", False)
                 src = {"east": "west", "west": "east"}.get(f, f) if flip else f
                 key = (b.mat, pw, ph, src, b.dec)
@@ -316,8 +326,8 @@ def bone_matrices(model, pose=None):
     def get(n):
         if n in out: return out[n]
         b = model.bones[n]; p = np.array(b.piv, float)
-        extra = (pose or {}).get(n, (0, 0, 0))
-        R = rmat([a + e for a, e in zip(b.rot, extra)]); t = p - R @ p
+        extra, move, scale = (pose or {}).get(n, ((0, 0, 0), (0, 0, 0), (1, 1, 1)))
+        R = rmat([a + e for a, e in zip(b.rot, extra)]) @ np.diag(np.array(scale, float)); t = p - R @ p + np.array(move, float)
         if b.parent: PR, Pt = get(b.parent); R, t = PR @ R, PR @ t + Pt
         out[n] = R, t
         return out[n]

@@ -20,10 +20,13 @@
           "weapon": "query.get_equipped_item_name('main_hand') == ''"
         },
         {
-          "bow": "query.get_equipped_item_name('main_hand') == ''"
+          "bow": "query.get_equipped_item_name('main_hand') == '' || query.get_equipped_item_name('main_hand') == 'bow'"
         },
         {
           "offweapon": "query.get_equipped_item_name('off_hand') == ''"
+        },
+        {
+          "slash": "variable.slash > 0.0"
         }
       ],
       "is_hurt_color": {

@@ -218,6 +218,21 @@ export function orderAll(player, order) {
   return n;
 }
 
+/** The shadow sinks back into the ground, then disappears. */
+function sinkAway(e) {
+  try {
+    e.addTag("sl_sinking");
+    e.addEffect("slowness", 40, { amplifier: 255, showParticles: false });
+    e.addEffect("weakness", 40, { amplifier: 255, showParticles: false });
+    e.playAnimation("animation.sl.army.sink", { blendOutTime: 0 });
+  } catch {}
+  system.runTimeout(() => {
+    try {
+      if (e.isValid) e.remove();
+    } catch {}
+  }, 11);
+}
+
 /** Saves the shadow (equipment included) and returns it to the owner's shadow. */
 export async function dismiss(player, sid) {
   const e = activeOf(player).get(sid);
@@ -226,10 +241,7 @@ export async function dismiss(player, sid) {
   activeOf(player).delete(sid);
   if (e?.isValid) {
     meta.delete(e.id);
-    try {
-      e.dimension.spawnParticle("minecraft:soul_particle", { ...e.location, y: e.location.y + 1 });
-    } catch {}
-    e.remove();
+    sinkAway(e);
   }
 }
 
@@ -623,6 +635,10 @@ function totemSlot(e, s) {
 // Damage: shadows scale with level/grade, never hurt their owner or each
 // other, block with shields and are saved by totems.
 addDamageHook((ev) => {
+  if (ev.hurtEntity.hasTag("sl_sinking")) {
+    ev.cancel = true; // already on its way back into the shadow
+    return;
+  }
   if (provoking) return; // the targeting system's tiny "look at me" hit
   const attacker = ev.damageSource.damagingEntity;
   const victim = ev.hurtEntity;
@@ -773,6 +789,7 @@ function creeperFuse(owner, s, e) {
   try {
     e.dimension.playSound("random.fuse", e.location);
     e.addEffect("slowness", 30, { amplifier: 3, showParticles: false });
+    e.playAnimation("animation.sl.army.swell");
   } catch {}
   system.runTimeout(() => {
     if (!e.isValid) return;

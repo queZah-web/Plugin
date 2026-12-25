@@ -1,0 +1,140 @@
+{
+ "format_version": "1.10.0",
+ "animation_controllers": {
+  "controller.animation.sl.army.fight": {
+   "initial_state": "rise",
+   "states": {
+    "rise": {
+     "animations": [
+      "rise"
+     ],
+     "transitions": [
+      {
+       "ready": "query.all_animations_finished"
+      }
+     ]
+    },
+    "ready": {
+     "on_entry": [
+      "variable.slash = 0.0;"
+     ],
+     "blend_transition": 0.1,
+     "transitions": [
+      {
+       "first": "(variable.attack_time > 0.0 || query.is_delayed_attacking)"
+      }
+     ]
+    },
+    "first": {
+     "animations": [
+      "hit_a"
+     ],
+     "transitions": [
+      {
+       "ready_b": "query.all_animations_finished && !(variable.attack_time > 0.0 || query.is_delayed_attacking)"
+      }
+     ],
+     "blend_transition": 0.08
+    },
+    "ready_b": {
+     "on_entry": [
+      "variable.slash = 0.0;"
+     ],
+     "blend_transition": 0.1,
+     "transitions": [
+      {
+       "second": "(variable.attack_time > 0.0 || query.is_delayed_attacking)"
+      }
+     ]
+    },
+    "second": {
+     "animations": [
+      "hit_b"
+     ],
+     "transitions": [
+      {
+       "ready": "query.all_animations_finished && !(variable.attack_time > 0.0 || query.is_delayed_attacking)"
+      }
+     ],
+     "blend_transition": 0.08
+    }
+   }
+  },
+  "controller.animation.sl.army.archer": {
+   "initial_state": "rise",
+   "states": {
+    "rise": {
+     "animations": [
+      "rise"
+     ],
+     "transitions": [
+      {
+       "ready": "query.all_animations_finished"
+      }
+     ]
+    },
+    "ready": {
+     "on_entry": [
+      "variable.slash = 0.0;"
+     ],
+     "blend_transition": 0.1,
+     "transitions": [
+      {
+       "aim": "query.facing_target_to_range_attack"
+      },
+      {
+       "first": "(variable.attack_time > 0.0 || query.is_delayed_attacking)"
+      }
+     ]
+    },
+    "first": {
+     "animations": [
+      "hit_a"
+     ],
+     "transitions": [
+      {
+       "ready_b": "query.all_animations_finished && !(variable.attack_time > 0.0 || query.is_delayed_attacking)"
+      }
+     ],
+     "blend_transition": 0.08
+    },
+    "ready_b": {
+     "on_entry": [
+      "variable.slash = 0.0;"
+     ],
+     "blend_transition": 0.1,
+     "transitions": [
+      {
+       "aim": "query.facing_target_to_range_attack"
+      },
+      {
+       "second": "(variable.attack_time > 0.0 || query.is_delayed_attacking)"
+      }
+     ]
+    },
+    "second": {
+     "animations": [
+      "hit_b"
+     ],
+     "transitions": [
+      {
+       "ready": "query.all_animations_finished && !(variable.attack_time > 0.0 || query.is_delayed_attacking)"
+      }
+     ],
+     "blend_transition": 0.08
+    },
+    "aim": {
+     "animations": [
+      "aim"
+     ],
+     "transitions": [
+      {
+       "ready": "!query.facing_target_to_range_attack"
+      }
+     ],
+     "blend_transition": 0.2
+    }
+   }
+  }
+ }
+}

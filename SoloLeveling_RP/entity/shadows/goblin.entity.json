@@ -14,18 +14,36 @@
       },
       "animations": {
         "walk": "animation.sl.army.human_walk",
-        "idle": "animation.sl.army.idle",
-        "attack": "animation.sl.army.human_attack",
-        "look": "animation.sl.look_at_target"
+        "idle": "animation.sl.army.human_idle",
+        "aura": "animation.sl.army.aura",
+        "look": "animation.sl.look_at_target",
+        "rise": "animation.sl.army.rise",
+        "hit_a": "animation.sl.army.stabR_fast",
+        "hit_b": "animation.sl.army.stabL_fast",
+        "fight": "controller.animation.sl.army.fight"
       },
       "scripts": {
+        "initialize": [
+          "variable.slash = 0.0;",
+          "variable.calm = 1.0;",
+          "variable.stride = 48.0;",
+          "variable.swing = 24.0;",
+          "variable.sway = 2.5;",
+          "variable.lean = 12.0;",
+          "variable.drop = 2.38;"
+        ],
+        "pre_animation": [
+          "variable.step = query.modified_distance_moved * 47.71;",
+          "variable.mv = math.min(1.0, query.modified_move_speed);",
+          "variable.breath = query.life_time * 80.0;",
+          "variable.calm = (variable.attack_time > 0.0 || query.is_delayed_attacking) ? 0.2 : 1.0;"
+        ],
         "animate": [
           "walk",
           "idle",
+          "aura",
           "look",
-          {
-            "attack": "variable.attack_time > 0.0"
-          }
+          "fight"
         ]
       },
       "render_controllers": [

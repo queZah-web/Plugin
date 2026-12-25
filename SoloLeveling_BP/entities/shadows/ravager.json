@@ -158,10 +158,13 @@
           }
         ]
       },
-      "minecraft:behavior.melee_attack": {
+      "minecraft:behavior.delayed_attack": {
         "priority": 3,
         "speed_multiplier": 1.3,
-        "track_target": true
+        "track_target": true,
+        "attack_duration": 1.0,
+        "hit_delay_pct": 0.4,
+        "reach_multiplier": 1.6
       }
     },
     "component_groups": {

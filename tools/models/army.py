@@ -74,6 +74,42 @@ def human(m, leg=14, torso=13, chest=10, depth=6, hipx=2.5, arm=4, armlen=13, sp
     return m
 
 
+def split(m, limb, low, y, z=0):
+    """Knee / elbow: everything of the limb below y moves to a new bone that bends there."""
+    b = m.bones[limb]
+    m.bone(low, limb, (b.piv[0], y, z))
+    m.bones[low].boxes = [q for q in b.boxes if q.o[1] + q.s[1] / 2 < y]
+    b.boxes = [q for q in b.boxes if q.o[1] + q.s[1] / 2 >= y]
+    for o in m.bones.values():
+        if o.parent == limb and o.name != low and o.piv[1] < y: o.parent = low
+
+
+def finish(m, name):
+    """Adds the joints and the slash quad that every soldier shares."""
+    if "rightLeg" in m.bones:
+        knee = {"warden": 9.5}.get(name, round(m.leg * .5))
+        elbow = {"enderman": m.hand + 13.5, "warden": m.hand + 10}.get(name, m.hand + (m.top - m.hand) * .5)
+        for s in ("right", "left"):
+            split(m, s + "Leg", s + "Shin", knee); split(m, s + "Arm", s + "Forearm", elbow)
+    elif name in ("wolf", "ravager"):
+        for i in range(4): split(m, f"leg{i}", f"leg{i}_low", 6.5 if name == "wolf" else 8, m.bones[f"leg{i}"].piv[2])
+    reach, kind = SLASH.get(name, (0, ""))
+    if reach:
+        y = m.top - 5 if "rightLeg" in m.bones else 14
+        m.bone("slash", "root", (0, y, 0)); m.add("slash", B(-reach, y, -reach, 2 * reach, 0, reach, "slash" + kind, only=("up",)))
+    # parents first, as the game expects
+    order, left = {}, dict(m.bones)
+    while left:
+        for n in [n for n, b in left.items() if b.parent in order or not b.parent]: order[n] = left.pop(n)
+    m.bones = order
+    return m
+
+
+# length of the slash of light, and its style
+SLASH = {"zombie": (28, ""), "husk": (30, ""), "drowned": (0, ""), "orc": (36, ""), "vindicator": (36, ""), "wither_skeleton": (42, ""),
+         "enderman": (30, ":claw"), "warden": (34, ":claw"), "wolf": (22, ":claw"), "ravager": (40, ":claw"), "iron_golem": (42, "")}
+
+
 def aura(m, w=20, h=9, back=None):
     """Shadow fire: two crossed planes at the feet and one behind the shoulders (3 quads)."""
     m.add("aura", B(-w / 2, 0, 0, w, h, 0, "flame", (0, 45, 0), only=("north",)), B(-w / 2, 0, 0, w, h, 0, "flame", (0, -45, 0), only=("north",)))
@@ -141,9 +177,10 @@ def sword(m, L=22, w=3, mat="blade", guard="trim", ang=28):
 
 
 def bow(m, mat="trim", glow=True):
-    """War bow in the left hand (hidden while a real item is held)."""
-    x, y = m.ax, m.hand + 1
-    m.bone("bow", "leftArm", (x, y, 0), (0, 0, 0))
+    """War bow in the right hand, held level so that it stands upright when the arm is raised.
+    It replaces the vanilla bow item (see render controller)."""
+    x, y = -m.ax, m.hand + 1
+    m.bone("bow", "rightArm", (x, y, 0), (90, 0, 0))
     m.add("bow", B(x - .6, y - 4, -2.4, 1.2, 8, 1.6, mat), B(x - .5, y + 3, -2.2, 1, 9, 1.4, mat, (-24, 0, 0), (x, y + 3.5, -1.5)),
           B(x - .5, y - 12, -2.2, 1, 9, 1.4, mat, (24, 0, 0), (x, y - 3.5, -1.5)))
     m.add("bow", B(x, y - 11.5, 2.1, 0, 23, .6, "glow", only=("east",)))
@@ -317,8 +354,9 @@ def wolf():  # steel-fanged lycan wolf
     m.both(B(-5, 11, -8, 1.4, 7, 6, "plate", (0, 0, 6)))
     m.bone("head", "body", (0, 16, -9))
     m.add("head", B(-3.4, 13, -15, 6.8, 6.5, 7, "fur", dec=[("north", .06, .22, .36, .42, "eye", 1.8, .1), ("north", .64, .22, .94, .42, "eye", 1.8, .1), ("east", .70, .24, .92, .40, "eye", 1.4), ("west", .08, .24, .30, .40, "eye", 1.4)]),
-          B(-1.9, 13.6, -20, 3.8, 3, 5.5, "fur", dec=[("north", .3, 0, .7, .4, "dark", 0)]), B(-1.6, 11.6, -19, 3.2, 1.6, 5, "flesh", (-14, 0, 0), (0, 13, -14.5)), B(-3.2, 17.6, -15.4, 6.4, 2, 6, "plate"))
-    m.both(B(-3.4, 18.5, -11.5, 2, 5.5, 1.4, "fur", (12, 0, -14)), B(-1.7, 11.8, -19.6, .8, 2.4, .8, "bone"), B(-1.6, 13, -18, .7, 1.4, .7, "bone"), bone="head")
+          B(-1.9, 13.6, -20, 3.8, 3, 5.5, "fur", dec=[("north", .3, 0, .7, .4, "dark", 0)]), B(-3.2, 17.6, -15.4, 6.4, 2, 6, "plate"))
+    m.both(B(-3.4, 18.5, -11.5, 2, 5.5, 1.4, "fur", (12, 0, -14)), B(-1.7, 11.8, -19.6, .8, 2.4, .8, "bone"), bone="head")
+    m.bone("jaw", "head", (0, 13.4, -14.5), (-8, 0, 0)); m.add("jaw", B(-1.6, 11.9, -19.2, 3.2, 1.6, 5, "flesh")); m.both(B(-1.5, 13, -18.6, .7, 1.4, .7, "bone"), bone="jaw")
     for i, (sx, z) in enumerate(((-1, -6.5), (1, -6.5), (-1, 6.5), (1, 6.5))):
         x, back = sx * 3 - 1.5, i > 1
         m.add(f"leg{i}", B(x - .2, 6, z - 2, 3.4, 8, 4.4, "fur"), B(x + .3, 1, z - (.2 if back else 1.4), 2.4, 6, 2.6, "fur"), B(x, 0, z - 2.6, 3, 1.6, 4, "dark"), B(x + .2, 0, z - 3.8, 2.6, 1, 1.4, "glow"))
@@ -387,8 +425,9 @@ def ravager():  # Tank: armoured alpha ice bear
     m.both(B(-12, 17, -16, 5, 14, 12, "plate", (0, 0, -8)), *spike(-9, 30, -11, 11, 3, (0, 0, -34), "crystal"), *spike(-5.6, 31.5, -7, 12, 2.8, (-16, 0, -18), "crystal"), *spike(-6, 28, 2, 9, 2.6, (-26, 0, -18), "crystal"), *spike(-5.6, 27, 9, 7, 2.2, (-36, 0, -18), "crystal"))
     m.bone("head", "body", (0, 23, -16))
     m.add("head", B(-6, 17, -27, 12, 12, 12, "fur", dec=[("north", .08, .30, .32, .44, "eye", 2.6, .1), ("north", .68, .30, .92, .44, "eye", 2.6, .1), ("east", .76, .30, .94, .42, "eye", 2), ("west", .06, .30, .24, .42, "eye", 2)]),
-          B(-3.6, 19, -33, 7.2, 5, 7, "fur", dec=[("north", .28, 0, .72, .38, "dark", 0)]), B(-3.2, 15.6, -32, 6.4, 2.6, 7, "flesh", (-14, 0, 0), (0, 18, -26)), B(-6.6, 26, -27.8, 13.2, 4.4, 11, "plate"), B(-1.4, 23, -34, 2.8, 7, 2, "plate", (-38, 0, 0), (0, 24, -30)))
-    m.both(B(-3.3, 16.2, -32.8, 1.3, 4, 1.3, "bone"), B(-3, 18, -30, 1, 2.6, 1, "bone"), B(-7.6, 27.5, -20, 4, 4, 2, "fur", (0, 0, 14)), *spike(-5.4, 29.5, -23, 8, 2.2, (14, 0, -34), "crystal"), bone="head")
+          B(-3.6, 19, -33, 7.2, 5, 7, "fur", dec=[("north", .28, 0, .72, .38, "dark", 0)]), B(-6.6, 26, -27.8, 13.2, 4.4, 11, "plate"), B(-1.4, 23, -34, 2.8, 7, 2, "plate", (-38, 0, 0), (0, 24, -30)))
+    m.both(B(-3.3, 16.2, -32.8, 1.3, 4, 1.3, "bone"), B(-7.6, 27.5, -20, 4, 4, 2, "fur", (0, 0, 14)), *spike(-5.4, 29.5, -23, 8, 2.2, (14, 0, -34), "crystal"), bone="head")
+    m.bone("jaw", "head", (0, 18.6, -26), (-8, 0, 0)); m.add("jaw", B(-3.2, 16.2, -32.2, 6.4, 2.6, 7, "flesh")); m.both(B(-3, 18.4, -31.4, 1, 2.4, 1, "bone"), bone="jaw")
     for i, (sx, z) in enumerate(((-1, -11), (1, -11), (-1, 11), (1, 11))):
         x = sx * 7 - 4
         m.add(f"leg{i}", B(x, 7, z - 4, 8, 13, 9, "fur"), B(x + .3, 1, z - 3.6, 7.4, 8, 7.6, "fur"), B(x - .4, 4, z - 4.6, 8.8, 5, 5, "plate"), B(x - .3, 0, z - 6, 8.6, 3, 10, "dark"), *[B(x + .5 + k * 2.8, 0, z - 8.4, 1.6, 1.8, 3, "glow") for k in range(3)])
@@ -438,4 +477,12 @@ def warden():  # Beru: the ant king
     return m
 
 
+def _finished(f):
+    g = lambda: finish(f(), f.__name__)
+    g.__name__ = f.__name__
+    return g
+
+
 ALL = [zombie, husk, drowned, skeleton, stray, ice_elf, goblin, orc, vindicator, enderman, wolf, spider, creeper, iron_golem, ravager, wither_skeleton, warden]
+ALL = [_finished(f) for f in ALL]
+globals().update({f.__name__: f for f in ALL})
